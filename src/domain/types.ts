@@ -1,0 +1,60 @@
+/** Shared domain types. This layer imports nothing from React, Dexie or src/data. */
+
+export type TxType = 'income' | 'expense';
+export type Calendar = 'jalali' | 'gregorian';
+export type DisplayUnit = 'toman' | 'rial';
+
+/** Calendar date, Gregorian, no time/zone: 'YYYY-MM-DD'. */
+export type ISODate = string;
+
+/** Inclusive on both ends. */
+export interface DateRange {
+  start: ISODate;
+  end: ISODate;
+}
+
+export interface SyncFields {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  rev: number;
+  deleted: 0 | 1;
+}
+
+export interface Transaction extends SyncFields {
+  type: TxType;
+  /** Integer, smallest unit of `currency` (rial, cent). */
+  amount: number;
+  currency: string;
+  /** Rial per 1 major unit of `currency`; null for the base currency. */
+  rate: number | null;
+  /** Integer rial, frozen at entry time. */
+  baseAmount: number;
+  reason: string;
+  categoryId: string;
+  date: ISODate;
+  note?: string;
+}
+
+export interface Category extends SyncFields {
+  type: TxType;
+  name: string;
+  color: string;
+  icon: string;
+  order: number;
+  archived: 0 | 1;
+}
+
+export interface Budget extends SyncFields {
+  /** null = overall monthly cap. */
+  categoryId: string | null;
+  /** Integer rial. */
+  limit: number;
+}
+
+export class MoneyOverflowError extends Error {
+  constructor(message = 'مبلغ از حد مجاز بزرگ‌تر است') {
+    super(message);
+    this.name = 'MoneyOverflowError';
+  }
+}
