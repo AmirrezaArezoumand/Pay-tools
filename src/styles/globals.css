@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-FD-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-FD-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Vazirmatn-FD-Bold.woff2") format("woff2");
+}
+
+/* Design tokens taken from the reference dashboard image. */
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --border: #e5e9f2;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #2563eb;
+  --primary-fg: #ffffff;
+  --income: #16a34a;
+  --income-soft: #dcfce7;
+  --expense: #ef4444;
+  --expense-soft: #fee2e2;
+  --sidebar: #1e2a4a;
+  --sidebar-fg: #e2e8f0;
+  --sidebar-muted: #94a3b8;
+  --sidebar-hover: #2a3860;
+}
+.dark {
+  --bg: #0b1120;
+  --card: #131c2e;
+  --border: #233047;
+  --text: #e5e9f2;
+  --muted: #94a3b8;
+  --primary: #3b82f6;
+  --income: #22c55e;
+  --income-soft: #14532d;
+  --expense: #f87171;
+  --expense-soft: #7f1d1d;
+  --sidebar: #0a1222;
+  --sidebar-hover: #17223a;
+}
+
+@theme inline {
+  --font-sans: "Vazirmatn", system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-income: var(--income);
+  --color-income-soft: var(--income-soft);
+  --color-expense: var(--expense);
+  --color-expense-soft: var(--expense-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-hover: var(--sidebar-hover);
+}
+
+html {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
