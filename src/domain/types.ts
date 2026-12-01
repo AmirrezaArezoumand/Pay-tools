@@ -52,6 +52,32 @@ export interface Budget extends SyncFields {
   limit: number;
 }
 
+export interface Currency {
+  code: string;
+  name: string;
+  symbol: string;
+  /** IRR: 0, USD: 2 */
+  decimals: number;
+  /** Last rate typed (rial per unit) — only to prefill the form. */
+  lastRate: number | null;
+}
+
+export interface Settings {
+  calendar: Calendar;
+  displayUnit: DisplayUnit;
+  theme: 'light' | 'dark' | 'system';
+  /** Integer rial. */
+  initialBalance: number;
+  lastBackupAt: string | null;
+}
+
+export interface Snapshot {
+  id: string;
+  createdAt: string;
+  reason: 'before-restore' | 'daily' | 'manual';
+  payload: string;
+}
+
 export class MoneyOverflowError extends Error {
   constructor(message = 'مبلغ از حد مجاز بزرگ‌تر است') {
     super(message);
