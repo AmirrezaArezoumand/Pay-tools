@@ -1,6 +1,6 @@
 import {
   customRange, dayRange, formatDate, inRange, monthRange, monthsOfYear,
-  previousMonth, todayISO, yearRange,
+  monthName, previousMonth, todayISO, yearMonthOf, yearRange,
 } from './periods';
 
 describe('periods', () => {
@@ -35,4 +35,19 @@ describe('periods', () => {
   });
   it('31 Shahrivar is in Shahrivar', () => expect(inRange('2026-09-22', monthRange('jalali', 1405, 6))).toBe(true));
   it('monthRange rejects month out of 1..12', () => expect(() => monthRange('jalali', 1405, 13)).toThrow());
+});
+
+describe('calendar parts', () => {
+  it('yearMonthOf jalali', () => expect(yearMonthOf('2026-11-29', 'jalali')).toEqual({ year: 1405, month: 9 }));
+  it('yearMonthOf on 1 Farvardin', () => expect(yearMonthOf('2026-03-21', 'jalali')).toEqual({ year: 1405, month: 1 }));
+  it('yearMonthOf gregorian', () => expect(yearMonthOf('2026-11-29', 'gregorian')).toEqual({ year: 2026, month: 11 }));
+  it('monthName', () => {
+    expect(monthName('jalali', 9)).toBe('آذر');
+    expect(monthName('jalali', 12)).toBe('اسفند');
+    expect(monthName('gregorian', 1)).toBe('ژانویه');
+  });
+});
+
+describe('malformed input', () => {
+  it('formatDate rejects non-ISO text', () => expect(() => formatDate('29/11/2026', 'jalali')).toThrow());
 });

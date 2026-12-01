@@ -1,5 +1,5 @@
 import { endOfMonth as gEndOfMonth } from 'date-fns';
-import { endOfMonth as jEndOfMonth, format as jFormat, newDate as jNewDate } from 'date-fns-jalali';
+import { endOfMonth as jEndOfMonth, format as jFormat, getMonth as jGetMonth, getYear as jGetYear, newDate as jNewDate } from 'date-fns-jalali';
 import type { Calendar, DateRange, ISODate } from './types';
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -75,3 +75,23 @@ export function formatDate(date: ISODate, cal: Calendar): string {
   return toFaDigits(cal === 'jalali' ? jFormat(d, 'yyyy/MM/dd') : date.replaceAll('-', '/'));
 }
 
+
+const JALALI_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+const GREGORIAN_MONTHS = ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'];
+
+/** سال و ماه (۱..۱۲) یک تاریخ در تقویم انتخابی. */
+export function yearMonthOf(date: ISODate, cal: Calendar): { year: number; month: number } {
+  const d = parseISO(date);
+  return cal === 'jalali'
+    ? { year: jGetYear(d), month: jGetMonth(d) + 1 }
+    : { year: d.getFullYear(), month: d.getMonth() + 1 };
+}
+
+export function monthName(cal: Calendar, month: number): string {
+  assertMonth(month);
+  return (cal === 'jalali' ? JALALI_MONTHS : GREGORIAN_MONTHS)[month - 1]!;
+}
+
+export function faDigits(n: number | string): string {
+  return toFaDigits(String(n));
+}

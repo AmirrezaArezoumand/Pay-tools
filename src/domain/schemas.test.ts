@@ -52,3 +52,12 @@ describe('backupFileSchema', () => {
   it('rejects invalid record inside', () =>
     expect(backupFileSchema.safeParse({ ...file, data: { ...file.data, transactions: [{ ...record, amount: -1 }] } }).success).toBe(false));
 });
+
+describe('schema edges', () => {
+  it('date in wrong format', () =>
+    expect(transactionInputSchema.safeParse({ ...input, date: '1405/09/08' }).success).toBe(false));
+  it('invalid rate text', () =>
+    expect(firstError(transactionInputSchema.safeParse({ ...input, currency: 'USD', amountText: '5', rateText: 'abc' }))).toBe('نرخ تبدیل نامعتبر است'));
+  it('zero rate', () =>
+    expect(firstError(transactionInputSchema.safeParse({ ...input, currency: 'USD', amountText: '5', rateText: '۰' }))).toBe('مبلغ باید بیشتر از صفر باشد'));
+});

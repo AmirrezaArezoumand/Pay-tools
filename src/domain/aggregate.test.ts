@@ -78,3 +78,8 @@ describe('percentChange', () => {
   it('0/0 → null', () => expect(percentChange(0, 0)).toBeNull());
   it('rounds', () => expect(percentChange(2, 3)).toBe(-33));
 });
+
+describe('yearStats before the year starts', () => {
+  it('monthsElapsed 0 → averages 0', () =>
+    expect(yearStats(monthlySeries([], monthsOfYear('jalali', 1406)), 0)).toMatchObject({ avgIncome: 0, avgExpense: 0 }));
+});

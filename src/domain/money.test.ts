@@ -60,3 +60,7 @@ describe('toBase / formatMoney (Task 1.3)', () => {
     expect(formatMoney(sumSafe(rows), 'toman')).toBe('۹٬۵۰۰٫۲');
   });
 });
+
+describe('branch edges', () => {
+  it('toBase is symmetric for negatives', () => expect(toBase(-1, 2, 50)).toBe(-1));
+});
