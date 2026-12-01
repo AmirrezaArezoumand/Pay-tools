@@ -10,28 +10,35 @@ function assertSafe(n: number): number {
   return n;
 }
 
+// Invisible marks that come along with text pasted from Persian pages/messengers.
+const INVISIBLE = /[\u200B-\u200F\u061C\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+// Integer part: plain digits, or groups of exactly 3 separated by one of space ٬ , ،
+const INTEGER_RE = /^(?:\d+|\d{1,3}(?:[\s٬,،]\d{3})+)$/;
+
 /**
  * Parses user-typed amount text into an integer in the currency's smallest unit.
- * Accepts Persian/Arabic/Latin digits and the separators people actually paste
- * (space, ٬ , ،); decimal mark may be ٫ or `.`. Returns null for anything else.
+ * Accepts Persian/Arabic/Latin digits, thousands separators only between groups
+ * of three (space, ٬ , ،), and ٫ or `.` as decimal mark. Returns null otherwise —
+ * so "12,5" is rejected instead of silently becoming 125.
  * Zero parses to 0 — rejecting it is the schema's job.
+ *
+ * Toman → rial: the base currency is typed in toman and parsed with decimals = 1;
+ * the result is already rial. There is deliberately no separate ×10 helper.
  */
 export function parseAmountInput(input: string, decimals: number): number | null {
   const normalized = input
+    .replace(INVISIBLE, '')
     .replace(/[۰-۹٠-٩]/g, (d) => DIGIT_MAP[d] ?? d)
-    .replace(/[\s٬,،]/g, '')
-    .replace(/٫/g, '.');
-  const match = /^(\d+)(?:\.(\d+))?$/.exec(normalized);
-  if (!match) return null;
-  const [, whole = '', frac = ''] = match;
+    .replace(/٫/g, '.')
+    .trim();
+  const [intPart = '', frac = '', ...rest] = normalized.split('.');
+  if (rest.length > 0 || !INTEGER_RE.test(intPart)) return null;
+  if (normalized.includes('.') && !/^\d+$/.test(frac)) return null;
   if (frac.length > decimals) return null;
+  const whole = intPart.replace(/[\s٬,،]/g, '');
   // Build the integer from strings — never multiply a float.
   const value = Number(whole + frac.padEnd(decimals, '0'));
   return Number.isSafeInteger(value) ? value : null;
-}
-
-export function tomanToRial(toman: number): number {
-  return assertSafe(toman * 10);
 }
 
 export function sumSafe(values: readonly number[]): number {

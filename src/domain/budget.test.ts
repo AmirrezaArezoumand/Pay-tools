@@ -44,3 +44,11 @@ describe('duplicates', () => {
   it('ignores itself when editing', () => expect(findDuplicates({ ...cand, id: 'a' }, existing)).toEqual([]));
   it('different currency is not duplicate', () => expect(findDuplicates({ ...cand, currency: 'USD' }, existing)).toEqual([]));
 });
+
+describe('review fix: reason key', () => {
+  it('ZWNJ equals space', () => expect(normalizeReason('خرید‌کتاب')).toBe(normalizeReason('خرید کتاب')));
+  it('kashida, RLM and digit script ignored', () => {
+    expect(normalizeReason('کتـاب‏')).toBe(normalizeReason('کتاب'));
+    expect(normalizeReason('قسط ۱۲')).toBe(normalizeReason('قسط 12'));
+  });
+});

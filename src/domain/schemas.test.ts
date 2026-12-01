@@ -44,7 +44,7 @@ describe('backupFileSchema', () => {
   const file = {
     format: 'paytools-backup', schemaVersion: 1, appVersion: '1.0.0', exportedAt: '2026-11-29T10:00:00.000Z',
     checksum: 'a'.repeat(64),
-    data: { transactions: [record], categories: [], currencies: [{ code: 'IRR', name: 'تومان', symbol: 'ت', decimals: 0, lastRate: null }], budgets: [], settings: { calendar: 'jalali' } },
+    data: { transactions: [record], categories: [{ ...sync, id: 'c1', type: 'expense', name: 'خوراک', color: '#22c55e', icon: 'utensils', order: 1, archived: 0 }], currencies: [{ code: 'IRR', name: 'تومان', symbol: 'ت', decimals: 0, lastRate: null }], budgets: [], settings: { calendar: 'jalali' } },
   };
   it('accepts valid file', () => expect(backupFileSchema.safeParse(file).success).toBe(true));
   it('rejects other format', () => expect(backupFileSchema.safeParse({ ...file, format: 'other' }).success).toBe(false));
@@ -60,4 +60,28 @@ describe('schema edges', () => {
     expect(firstError(transactionInputSchema.safeParse({ ...input, currency: 'USD', amountText: '5', rateText: 'abc' }))).toBe('نرخ تبدیل نامعتبر است'));
   it('zero rate', () =>
     expect(firstError(transactionInputSchema.safeParse({ ...input, currency: 'USD', amountText: '5', rateText: '۰' }))).toBe('مبلغ باید بیشتر از صفر باشد'));
+});
+
+describe('review fix: backup cross-field integrity', () => {
+  const cat = { ...sync, id: 'c1', type: 'expense', name: 'خوراک', color: '#22c55e', icon: 'utensils', order: 1, archived: 0 };
+  const currencies = [{ code: 'IRR', name: 'تومان', symbol: 'ت', decimals: 0, lastRate: null }, { code: 'USD', name: 'دلار', symbol: '$', decimals: 2, lastRate: 950000 }];
+  const file = (data: Record<string, unknown>) => ({
+    format: 'paytools-backup', schemaVersion: 1, appVersion: '1.0.0', exportedAt: '2026-11-29T10:00:00.000Z', checksum: 'a'.repeat(64),
+    data: { transactions: [record], categories: [cat], currencies, budgets: [], settings: {}, ...data },
+  });
+  const ok = (data: Record<string, unknown>) => backupFileSchema.safeParse(file(data)).success;
+  it('baseline valid', () => expect(ok({})).toBe(true));
+  it('valid USD record', () => expect(ok({ transactions: [{ ...record, currency: 'USD', amount: 5000, rate: 950000, baseAmount: 47500000 }] })).toBe(true));
+  it('USD without rate rejected', () => expect(ok({ transactions: [{ ...record, currency: 'USD', amount: 5, rate: null, baseAmount: 999999999 }] })).toBe(false));
+  it('USD baseAmount mismatch rejected', () => expect(ok({ transactions: [{ ...record, currency: 'USD', amount: 5000, rate: 950000, baseAmount: 1 }] })).toBe(false));
+  it('IRR with rate rejected', () => expect(ok({ transactions: [{ ...record, rate: 100, amount: 5, baseAmount: 7 }] })).toBe(false));
+  it('IRR baseAmount ≠ amount rejected', () => expect(ok({ transactions: [{ ...record, baseAmount: record.amount + 1 }] })).toBe(false));
+  it('unknown currency rejected', () => expect(ok({ transactions: [{ ...record, currency: 'EUR', rate: 1, baseAmount: 1 }] })).toBe(false));
+  it('unknown category rejected', () => expect(ok({ transactions: [{ ...record, categoryId: 'nope' }] })).toBe(false));
+  it('duplicate ids rejected', () => expect(ok({ transactions: [record, record] })).toBe(false));
+  it('two active overall budgets rejected', () => {
+    const b = (id: string, deleted = 0) => ({ ...sync, id, categoryId: null, limit: 100, deleted });
+    expect(ok({ budgets: [b('b1'), b('b2')] })).toBe(false);
+    expect(ok({ budgets: [b('b1'), b('b2', 1)] })).toBe(true);
+  });
 });

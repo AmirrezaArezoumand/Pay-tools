@@ -1,4 +1,4 @@
-import { formatMoney, parseAmountInput, sumSafe, toBase, tomanToRial } from './money';
+import { formatMoney, parseAmountInput, sumSafe, toBase } from './money';
 import { MoneyOverflowError } from './types';
 
 describe('parseAmountInput', () => {
@@ -28,9 +28,6 @@ describe('parseAmountInput', () => {
   });
 });
 
-it('tomanToRial', () => expect(tomanToRial(125000)).toBe(1250000));
-it('tomanToRial throws when unsafe', () =>
-  expect(() => tomanToRial(Number.MAX_SAFE_INTEGER)).toThrow(MoneyOverflowError));
 it('sumSafe adds', () => expect(sumSafe([1, 2, 3])).toBe(6));
 it('sumSafe throws on overflow', () =>
   expect(() => sumSafe([Number.MAX_SAFE_INTEGER, 1])).toThrow(MoneyOverflowError));
@@ -63,4 +60,28 @@ describe('toBase / formatMoney (Task 1.3)', () => {
 
 describe('branch edges', () => {
   it('toBase is symmetric for negatives', () => expect(toBase(-1, 2, 50)).toBe(-1));
+});
+
+describe('review fixes', () => {
+  it('rejects decimal comma that is not a thousands group', () => {
+    expect(parseAmountInput('12,5', 2)).toBeNull();
+    expect(parseAmountInput('0,05', 2)).toBeNull();
+    expect(parseAmountInput('1 2 3 4', 0)).toBeNull();
+    expect(parseAmountInput('1,25,000', 0)).toBeNull();
+  });
+  it('still accepts proper grouping', () => {
+    expect(parseAmountInput('۱٬۲۵۰٬۰۰۰', 0)).toBe(1250000);
+    expect(parseAmountInput(' 1 250 ', 0)).toBe(1250);
+    expect(parseAmountInput('1,250.50', 2)).toBe(125050);
+  });
+  it('strips invisible direction marks from pasted text', () => {
+    expect(parseAmountInput('۱۲۵‏', 0)).toBe(125);
+    expect(parseAmountInput('‪۱۲۳‬', 0)).toBe(123);
+    expect(parseAmountInput('﻿⁧۱٬۰۰۰⁩؜', 0)).toBe(1000);
+  });
+  it('has no tomanToRial (single toman→rial path: parse with 1 decimal)', async () => {
+    const mod = await import('./money');
+    expect('tomanToRial' in mod).toBe(false);
+    expect(parseAmountInput('۱۲۰٬۰۰۰٫۵', 1)).toBe(1200005);
+  });
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseAmountInput } from './money';
+import { parseAmountInput, toBase } from './money';
 
 export const BASE_CURRENCY = 'IRR';
 export const REASON_MAX = 200;
@@ -131,18 +131,55 @@ export const settingsSchema = z
   })
   .partial();
 
-export const backupFileSchema = z.object({
-  format: z.literal('paytools-backup'),
-  schemaVersion: z.number().int().min(1),
-  appVersion: z.string().max(20),
-  exportedAt: isoDateTime,
-  checksum: z.string().regex(/^[0-9a-f]{64}$/),
-  data: z.object({
-    transactions: z.array(transactionSchema),
-    categories: z.array(categorySchema),
-    currencies: z.array(currencySchema),
-    budgets: z.array(budgetSchema),
-    settings: settingsSchema,
-  }),
-});
+export const backupFileSchema = z
+  .object({
+    format: z.literal('paytools-backup'),
+    schemaVersion: z.number().int().min(1),
+    appVersion: z.string().max(20),
+    exportedAt: isoDateTime,
+    checksum: z.string().regex(/^[0-9a-f]{64}$/),
+    data: z.object({
+      transactions: z.array(transactionSchema),
+      categories: z.array(categorySchema),
+      currencies: z.array(currencySchema),
+      budgets: z.array(budgetSchema),
+      settings: settingsSchema,
+    }),
+  })
+  .superRefine(({ data }, ctx) => {
+    // The checksum is only a corruption check (anyone can recompute it), so integrity is enforced here.
+    const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path: ['data', ...path], message });
+    const uniqueIds = (table: string, rows: readonly { id?: string; code?: string }[]) => {
+      const seen = new Set<string>();
+      rows.forEach((r, i) => {
+        const key = (r.id ?? r.code)!;
+        if (seen.has(key)) issue([table, i], `شناسه تکراری: ${key}`);
+        seen.add(key);
+      });
+    };
+    uniqueIds('transactions', data.transactions);
+    uniqueIds('categories', data.categories);
+    uniqueIds('currencies', data.currencies);
+    uniqueIds('budgets', data.budgets);
+
+    const currencies = new Map(data.currencies.map((c) => [c.code, c]));
+    const categoryIds = new Set(data.categories.map((c) => c.id));
+    data.transactions.forEach((t, i) => {
+      if (!categoryIds.has(t.categoryId)) issue(['transactions', i, 'categoryId'], 'دسته ناموجود');
+      if (t.currency === BASE_CURRENCY) {
+        if (t.rate !== null || t.baseAmount !== t.amount) issue(['transactions', i], 'مبلغ ریالی ناسازگار است');
+        return;
+      }
+      const cur = currencies.get(t.currency);
+      if (!cur) return issue(['transactions', i, 'currency'], 'ارز ناموجود');
+      if (t.rate === null) return issue(['transactions', i, 'rate'], MSG.rateRequired);
+      let expected: number | null = null;
+      try { expected = toBase(t.amount, cur.decimals, t.rate); } catch { /* overflow → mismatch */ }
+      if (expected !== t.baseAmount) issue(['transactions', i, 'baseAmount'], 'معادل ریالی با مبلغ و نرخ نمی‌خواند');
+    });
+
+    if (data.budgets.filter((b) => b.deleted === 0 && b.categoryId === null).length > 1) {
+      issue(['budgets'], 'بیش از یک سقف کل فعال');
+    }
+  });
 export type BackupFile = z.infer<typeof backupFileSchema>;

@@ -1,13 +1,20 @@
 import type { Transaction } from './types';
 
-/** کلید مقایسه دلیل: ي/ى→ی، ك→ک، حذف نیم‌فاصله، فاصله‌های پیاپی → یکی، trim. */
+const FA_AR_DIGITS: Record<string, string> = Object.fromEntries(
+  [...'۰۱۲۳۴۵۶۷۸۹'].map((d, i) => [d, String(i)]).concat([...'٠١٢٣٤٥٦٧٨٩'].map((d, i) => [d, String(i)])),
+);
+
+/**
+ * کلید مقایسه دلیل (فقط برای تشخیص تکراری، نه برای ذخیره):
+ * ي/ى→ی، ك→ک، ارقام فارسی/عربی→لاتین، حذف کشیده، نیم‌فاصله، نویسه‌های جهت و همه فاصله‌ها؛ حروف کوچک.
+ * پس «خرید‌کتاب»، «خرید کتاب» و «خریدکتاب» یکسان‌اند.
+ */
 export function normalizeReason(s: string): string {
   return s
     .replace(/[يى]/g, 'ی')
     .replace(/ك/g, 'ک')
-    .replace(/‌/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .replace(/[۰-۹٠-٩]/g, (d) => FA_AR_DIGITS[d] ?? d)
+    .replace(/[\u0640\u200B-\u200F\u061C\u202A-\u202E\u2066-\u2069\uFEFF\s]/g, '')
     .toLowerCase();
 }
 
