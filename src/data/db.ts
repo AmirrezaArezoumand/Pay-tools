@@ -23,6 +23,8 @@ export function onDbEvent(listener: (e: DbEvent) => void): () => void {
   return () => listeners.delete(listener);
 }
 const emit = (e: DbEvent) => listeners.forEach((l) => l(e));
+/** Tests only. */
+export const emitDbEventForTest = emit;
 
 export class PayToolsDB extends Dexie {
   transactions!: Table<Transaction, string>;

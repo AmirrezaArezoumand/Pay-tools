@@ -1,0 +1,79 @@
+import { X } from 'lucide-react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { Button } from './button';
+import { cn } from '@/lib/cn';
+
+interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  className?: string;
+}
+
+/** Native <dialog>: focus trap, inert background and Esc come from the browser. */
+export function Dialog({ open, onClose, title, children, className }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.hasAttribute('open')) {
+      opener.current = document.activeElement as HTMLElement | null;
+      el.showModal();
+    } else if (!open && el.hasAttribute('open')) {
+      el.close();
+      opener.current?.focus();
+    }
+  }, [open]);
+
+  // Unmount while open (route change): give focus back too.
+  useEffect(() => () => opener.current?.focus?.(), []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      className={cn(
+        'm-auto w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-border bg-card p-0 text-text shadow-xl backdrop:bg-black/50',
+        className,
+      )}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === ref.current) onClose(); }}
+    >
+      {open && (
+        <div className="p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 id={titleId} className="text-lg font-bold">{title}</h2>
+            <Button variant="ghost" size="icon" aria-label="بستن" onClick={onClose}><X /></Button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+interface ConfirmProps {
+  open: boolean;
+  title: string;
+  message: ReactNode;
+  confirmLabel: string;
+  danger?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function ConfirmDialog({ open, title, message, confirmLabel, danger, onConfirm, onClose }: ConfirmProps) {
+  return (
+    <Dialog open={open} onClose={onClose} title={title}>
+      <div className="text-sm leading-7">{message}</div>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="outline" onClick={onClose}>انصراف</Button>
+        <Button className={danger ? 'bg-expense hover:bg-expense/90' : undefined} onClick={onConfirm}>{confirmLabel}</Button>
+      </div>
+    </Dialog>
+  );
+}
