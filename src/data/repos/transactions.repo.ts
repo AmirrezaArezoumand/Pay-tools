@@ -10,7 +10,7 @@ export type TransactionDraft = Pick<
   'id' | 'type' | 'amount' | 'currency' | 'rate' | 'reason' | 'categoryId' | 'date' | 'note'
 >;
 
-const TABLES = (db: PayToolsDB) => [db.transactions, db.currencies] as const;
+const TABLES = (db: PayToolsDB) => [db.transactions, db.currencies, db.categories] as const;
 const invalid = (message: string) => new DataError('validation', { message });
 
 /** baseAmount is always computed here, never trusted from the form. */
@@ -25,12 +25,24 @@ async function computeBase(db: PayToolsDB, d: Pick<Transaction, 'amount' | 'curr
   return toBase(d.amount, cur.decimals, d.rate);
 }
 
+/** The category must exist, be live and match the transaction type (archived ones only if `allowArchived`). */
+async function assertCategory(db: PayToolsDB, categoryId: string, type: Transaction['type'], allowArchived: boolean): Promise<void> {
+  const cat = await db.categories.get(categoryId);
+  if (!cat || cat.deleted === 1) throw invalid('دسته انتخاب‌شده وجود ندارد');
+  if (cat.type !== type) throw invalid('نوع دسته با نوع تراکنش نمی‌خواند');
+  if (cat.archived === 1 && !allowArchived) throw invalid('این دسته بایگانی شده است');
+}
+
 /** Idempotent: an existing id returns the stored record untouched (double-submit safe). */
 export function createTransaction(db: PayToolsDB, draft: TransactionDraft): Promise<Transaction> {
   return withDataErrors(() =>
     db.transaction('rw', TABLES(db), async () => {
       const existing = await db.transactions.get(draft.id);
-      if (existing) return existing;
+      if (existing) {
+        if (existing.deleted === 1) throw new DataError('conflict', { message: 'این شناسه قبلاً برای تراکنش حذف‌شده‌ای استفاده شده است' });
+        return existing;
+      }
+      await assertCategory(db, draft.categoryId, draft.type, false);
       const now = nowISO();
       const record = transactionSchema.parse({
         ...draft,
@@ -55,6 +67,7 @@ export function updateTransaction(
       const merged = { ...current, ...patch };
       const moneyChanged = merged.amount !== current.amount || merged.currency !== current.currency || merged.rate !== current.rate;
       // Frozen: only re-derive when amount, currency or rate changed.
+      await assertCategory(db, merged.categoryId, merged.type, merged.categoryId === current.categoryId && merged.type === current.type);
       const baseAmount = moneyChanged ? await computeBase(db, merged) : current.baseAmount;
       const next = transactionSchema.parse({ ...merged, baseAmount, updatedAt: nowISO(), rev: current.rev + 1 }) as Transaction;
       await db.transactions.put(next);

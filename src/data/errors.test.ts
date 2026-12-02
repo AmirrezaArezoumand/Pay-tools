@@ -55,3 +55,10 @@ it('recovers a DataError wrapped by Dexie (inner / cause)', () => {
   expect(toDataError(Object.assign(new Error('wrapped'), { inner: d }))).toBe(d);
   expect(toDataError(new Error('wrapped', { cause: d }))).toBe(d);
 });
+
+it('I5: English zod messages never reach the user', () => {
+  const r = z.object({ amount: z.number() }).safeParse({});
+  const e = toDataError(r.error);
+  expect(e.code).toBe('validation');
+  expect(e.userMessage).toBe('اطلاعات واردشده معتبر نیست.');
+});

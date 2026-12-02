@@ -1,5 +1,5 @@
 import { createTestDb } from '../test-utils';
-import { createTransaction } from './transactions.repo';
+import { createTransaction, softDeleteTransaction, updateTransaction } from './transactions.repo';
 import {
   createCategory, listCategories, removeCategory, unarchiveCategory, updateCategory,
 } from './categories.repo';
@@ -112,5 +112,57 @@ describe('settings', () => {
     const db = createTestDb();
     await db.settings.delete('theme');
     expect((await getSettings(db)).theme).toBe('system');
+  });
+});
+
+describe('review fixes', () => {
+  it('C1: transaction needs an existing, live, same-type category', async () => {
+    const db = createTestDb();
+    await expect(createTransaction(db, tx({ categoryId: 'nope' }))).rejects.toMatchObject({ code: 'validation' });
+    await expect(createTransaction(db, tx({ type: 'income', categoryId: 'cat-food' }))).rejects.toMatchObject({ code: 'validation' });
+    expect(await db.transactions.count()).toBe(0);
+  });
+  it('C1: archived category rejected on create and on re-categorising, allowed when unchanged', async () => {
+    const db = createTestDb();
+    await createTransaction(db, tx({ id: 'a' }));
+    await createTransaction(db, tx({ id: 'b', categoryId: 'cat-bills' }));
+    await removeCategory(db, 'cat-food');
+    await expect(createTransaction(db, tx({ id: 'c' }))).rejects.toMatchObject({ code: 'validation' });
+    await expect(updateTransaction(db, 'b', { categoryId: 'cat-food' })).rejects.toMatchObject({ code: 'validation' });
+    await expect(updateTransaction(db, 'a', { reason: 'edit' })).resolves.toMatchObject({ reason: 'edit' });
+  });
+  it('C1: removing a category racing with a create never leaves a live tx on a deleted category', async () => {
+    const db = createTestDb();
+    await Promise.allSettled([removeCategory(db, 'cat-gift'), createTransaction(db, tx({ type: 'income', categoryId: 'cat-gift' }))]);
+    const cat = await db.categories.get('cat-gift');
+    const txs = await db.transactions.toArray();
+    if (cat?.deleted === 1) expect(txs).toEqual([]);
+  });
+  it('C2: cannot change decimals of a used currency, nor edit IRR decimals/lastRate', async () => {
+    const db = createTestDb();
+    await createTransaction(db, tx({ id: 'u', currency: 'USD', amount: 1050, rate: 60000 }));
+    await expect(upsertCurrency(db, { code: 'USD', name: 'دلار', symbol: '$', decimals: 0, lastRate: null })).rejects.toMatchObject({ code: 'conflict' });
+    await expect(upsertCurrency(db, { code: 'USD', name: 'دلار آمریکا!', symbol: '$', decimals: 2, lastRate: 5 })).resolves.toBeUndefined();
+    await expect(upsertCurrency(db, { code: 'IRR', name: 'تومان', symbol: 'ت', decimals: 3, lastRate: null })).rejects.toMatchObject({ code: 'conflict' });
+    await expect(setLastRate(db, 'IRR', 10)).rejects.toMatchObject({ code: 'validation' });
+    await upsertCurrency(db, { code: 'EUR', name: 'یورو', symbol: '€', decimals: 3, lastRate: null }); // unused → editable
+    expect((await db.currencies.get('EUR'))?.decimals).toBe(3);
+  });
+  it('I1: removing an unused category also clears its budget', async () => {
+    const db = createTestDb();
+    await setCategoryBudget(db, 'cat-gift', 100);
+    await removeCategory(db, 'cat-gift');
+    expect(await listBudgets(db)).toEqual([]);
+  });
+  it('I3: create over a soft-deleted id → conflict, not a silent success', async () => {
+    const db = createTestDb();
+    await createTransaction(db, tx());
+    await softDeleteTransaction(db, 't1');
+    await expect(createTransaction(db, tx())).rejects.toMatchObject({ code: 'conflict' });
+  });
+  it('I4: updateCategory ignores keys outside name/color/icon/order', async () => {
+    const db = createTestDb();
+    const c = await updateCategory(db, 'cat-food', { name: 'غذا', type: 'income', id: 'x', deleted: 1 } as never);
+    expect(c).toMatchObject({ id: 'cat-food', type: 'expense', deleted: 0, name: 'غذا' });
   });
 });

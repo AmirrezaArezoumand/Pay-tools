@@ -34,7 +34,9 @@ export function updateCategory(db: PayToolsDB, id: string, patch: Partial<Editab
     db.transaction('rw', db.categories, async () => {
       const cur = await db.categories.get(id);
       if (!cur || cur.deleted === 1) throw new DataError('not-found');
-      const next = categorySchema.parse({ ...cur, ...patch, updatedAt: nowISO(), rev: cur.rev + 1 }) as Category;
+      const allowed: Partial<Editable> = {};
+      for (const k of ['name', 'color', 'icon', 'order'] as const) if (k in patch) (allowed as Record<string, unknown>)[k] = patch[k];
+      const next = categorySchema.parse({ ...cur, ...allowed, updatedAt: nowISO(), rev: cur.rev + 1 }) as Category;
       if (await nameTaken(db, next.type, next.name, id)) throw new DataError('conflict', { message: 'دسته‌ای با این نام وجود دارد' });
       await db.categories.put(next);
       return next;
@@ -45,12 +47,16 @@ export function updateCategory(db: PayToolsDB, id: string, patch: Partial<Editab
 /** A category that has (or ever had) transactions is archived, never deleted — history keeps its name. */
 export function removeCategory(db: PayToolsDB, id: string): Promise<'archived' | 'deleted'> {
   return withDataErrors(() =>
-    db.transaction('rw', db.categories, db.transactions, async () => {
+    db.transaction('rw', db.categories, db.transactions, db.budgets, async () => {
       const cur = await db.categories.get(id);
       if (!cur || cur.deleted === 1) throw new DataError('not-found');
       const used = (await db.transactions.where('categoryId').equals(id).count()) > 0;
       const base = { ...cur, updatedAt: nowISO(), rev: cur.rev + 1 };
       await db.categories.put(used ? { ...base, archived: 1 } : { ...base, deleted: 1 });
+      if (!used) {
+        const budget = (await db.budgets.toArray()).find((b) => b.categoryId === id && b.deleted === 0);
+        if (budget) await db.budgets.put({ ...budget, deleted: 1, updatedAt: base.updatedAt, rev: budget.rev + 1 });
+      }
       return used ? 'archived' : 'deleted';
     }),
   );

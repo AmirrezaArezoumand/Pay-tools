@@ -35,7 +35,9 @@ const NAME_TO_CODE: Record<string, DataErrorCode> = {
 function zodMessage(err: unknown): string | null {
   if (err && typeof err === 'object' && (err as { name?: unknown }).name === 'ZodError') {
     const issues = (err as { issues?: { message?: string }[] }).issues;
-    return issues?.[0]?.message ?? MESSAGES.validation;
+    const msg = issues?.[0]?.message;
+    // Only our own Persian messages are shown; library defaults are English.
+    return msg && /[\u0600-\u06FF]/.test(msg) ? msg : MESSAGES.validation;
   }
   return null;
 }
