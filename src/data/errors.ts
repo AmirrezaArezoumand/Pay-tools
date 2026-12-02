@@ -45,6 +45,10 @@ export function toDataError(err: unknown): DataError {
   if (err instanceof MoneyOverflowError) return new DataError('overflow', { message: err.message, cause: err });
   const zod = zodMessage(err);
   if (zod !== null) return new DataError('validation', { message: zod, cause: err });
+  // Dexie may wrap an error thrown inside a transaction; recover our own DataError first.
+  for (let e: unknown = err, depth = 0; e && typeof e === 'object' && depth < 4; e = (e as { inner?: unknown }).inner ?? (e as { cause?: unknown }).cause, depth++) {
+    if (e instanceof DataError) return e;
+  }
   // Dexie wraps the real cause (e.g. AbortError around QuotaExceededError) in `inner`.
   for (let e: unknown = err, depth = 0; e && typeof e === 'object' && depth < 4; e = (e as { inner?: unknown }).inner, depth++) {
     const code = NAME_TO_CODE[(e as { name?: string }).name ?? ''];

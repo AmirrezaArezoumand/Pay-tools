@@ -49,3 +49,9 @@ describe('clock', () => {
     expect(nowISO()).toBe('2026-11-29T10:00:00.000Z');
   });
 });
+
+it('recovers a DataError wrapped by Dexie (inner / cause)', () => {
+  const d = new DataError('not-found');
+  expect(toDataError(Object.assign(new Error('wrapped'), { inner: d }))).toBe(d);
+  expect(toDataError(new Error('wrapped', { cause: d }))).toBe(d);
+});
