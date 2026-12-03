@@ -17,10 +17,12 @@ interface Props {
   value: ISODate;
   onChange: (date: ISODate) => void;
   calendar: Calendar;
+  /** Lets a form refuse to submit while the typed text is not a real date. */
+  onValidityChange?: (valid: boolean) => void;
 }
 
 /** Typed date (any digit script) or popup calendar; the value is always Gregorian ISO. */
-export function DatePicker({ label, value, onChange, calendar }: Props) {
+export function DatePicker({ label, value, onChange, calendar, onValidityChange }: Props) {
   const id = useId();
   const [text, setText] = useState(() => formatDate(value, calendar));
   const [invalid, setInvalid] = useState(false);
@@ -57,6 +59,7 @@ export function DatePicker({ label, value, onChange, calendar }: Props) {
   const pick = (date: ISODate) => {
     setText(formatDate(date, calendar));
     setInvalid(false);
+    onValidityChange?.(true);
     setOpen(false);
     onChange(date);
     toggle.current?.focus();
@@ -64,8 +67,9 @@ export function DatePicker({ label, value, onChange, calendar }: Props) {
 
   const commitText = () => {
     const parsed = parseDateInput(text, calendar);
-    if (parsed === null) return setInvalid(true);
+    if (parsed === null) { setInvalid(true); onValidityChange?.(false); return; }
     setInvalid(false);
+    onValidityChange?.(true);
     setText(formatDate(parsed, calendar));
     if (parsed !== value) onChange(parsed);
   };
