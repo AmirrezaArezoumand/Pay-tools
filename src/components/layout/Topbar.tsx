@@ -1,5 +1,6 @@
 import { CalendarDays, Menu, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useUiStore } from '@/stores/ui.store';
 
 // Display-only; real date logic lives in src/domain/periods.ts (Phase 1).
 // Built from parts so the order is always «دوشنبه، ۹ آذر ۱۴۰۵» regardless of engine defaults.
@@ -25,8 +26,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
         {todayLabel()}
       </span>
       <div className="ms-auto">
-        {/* Enabled in Phase 3 (quick-entry dialog). */}
-        <Button disabled title="در فاز بعد فعال می‌شود">
+        <Button onClick={() => useUiStore.getState().openAddTransaction()} title="میانبر: N">
           <Plus aria-hidden />
           ثبت تراکنش
         </Button>

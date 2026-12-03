@@ -1,11 +1,17 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Transaction } from '@/domain/types';
 
 export type Theme = 'light' | 'dark' | 'system';
 
 interface UiState {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  /** Add/edit dialog: `editing` is the transaction being edited, null when adding. Not persisted. */
+  txDialog: { open: boolean; editing: Transaction | null };
+  openAddTransaction: () => void;
+  openEditTransaction: (tx: Transaction) => void;
+  closeTransactionDialog: () => void;
 }
 
 /**
@@ -13,7 +19,17 @@ interface UiState {
  * localStorage key: `paytools-ui`.
  */
 export const useUiStore = create<UiState>()(
-  persist((set) => ({ theme: 'system', setTheme: (theme) => set({ theme }) }), { name: 'paytools-ui' }),
+  persist(
+    (set) => ({
+      theme: 'system',
+      setTheme: (theme) => set({ theme }),
+      txDialog: { open: false, editing: null },
+      openAddTransaction: () => set({ txDialog: { open: true, editing: null } }),
+      openEditTransaction: (tx) => set({ txDialog: { open: true, editing: tx } }),
+      closeTransactionDialog: () => set({ txDialog: { open: false, editing: null } }),
+    }),
+    { name: 'paytools-ui', partialize: (s) => ({ theme: s.theme }) },
+  ),
 );
 
 export function resolveDark(theme: Theme): boolean {

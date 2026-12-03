@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { X } from 'lucide-react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
+import { AppShortcuts, TransactionDialog } from '@/features/transactions/TransactionDialog';
 import { applyTheme, useUiStore } from '@/stores/ui.store';
 
 export function AppLayout() {
@@ -49,6 +50,8 @@ export function AppLayout() {
         </div>
       )}
 
+      <AppShortcuts />
+      <TransactionDialog />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMenu={() => setMenuOpen(true)} />
         <main className="flex-1 p-4 lg:p-8">
