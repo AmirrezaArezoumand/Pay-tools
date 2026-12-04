@@ -1,11 +1,10 @@
 import { Moon } from 'lucide-react';
-import { resolveDark, useUiStore } from '@/stores/ui.store';
+import { useIsDark, useUiStore } from '@/stores/ui.store';
 import { cn } from '@/lib/cn';
 
 export function ThemeToggle() {
-  const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
-  const dark = resolveDark(theme);
+  const dark = useIsDark();
 
   return (
     <button

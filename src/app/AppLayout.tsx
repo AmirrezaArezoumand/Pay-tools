@@ -1,24 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { X } from 'lucide-react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
 import { AppShortcuts, TransactionDialog } from '@/features/transactions/TransactionDialog';
-import { applyTheme, useUiStore } from '@/stores/ui.store';
+import { useFocusTrap } from '@/lib/focus-trap';
+import { applyTheme, useIsDark } from '@/stores/ui.store';
 
 export function AppLayout() {
-  const theme = useUiStore((s) => s.theme);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const dark = useIsDark();
+  // The drawer is remembered together with the page it was opened on, so navigating closes it without an effect.
   const location = useLocation();
+  const [menu, setMenu] = useState({ open: false, path: location.pathname });
+  const menuOpen = menu.open && menu.path === location.pathname;
+  const setMenuOpen = (open: boolean) => setMenu({ open, path: location.pathname });
+  const drawer = useRef<HTMLDivElement>(null);
+  useFocusTrap(drawer, menuOpen);
 
-  useEffect(() => applyTheme(theme), [theme]);
-  useEffect(() => setMenuOpen(false), [location.pathname]);
+  useEffect(() => applyTheme(dark ? 'dark' : 'light'), [dark]);
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu({ open: false, path: location.pathname });
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
+  }, [menuOpen, location.pathname]);
 
   return (
     <div className="flex min-h-dvh">
@@ -36,7 +41,7 @@ export function AppLayout() {
             className="absolute inset-0 bg-black/40"
             onClick={() => setMenuOpen(false)}
           />
-          <div className="absolute inset-y-0 start-0 w-72 shadow-xl">
+          <div ref={drawer} className="absolute inset-y-0 start-0 w-72 shadow-xl">
             <button
               type="button"
               aria-label="بستن منو"

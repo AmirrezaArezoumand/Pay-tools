@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ISODate, Transaction } from '@/domain/types';
@@ -61,4 +62,18 @@ export function resolveDark(theme: Theme): boolean {
 /** Applies the theme class to <html>; called before first render and on every change. */
 export function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', resolveDark(theme));
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+const subscribeOs = (cb: () => void) => {
+  const mq = window.matchMedia?.(DARK_QUERY);
+  mq?.addEventListener('change', cb);
+  return () => mq?.removeEventListener('change', cb);
+};
+
+/** Whether the UI is dark right now; follows OS changes while the theme is «system». */
+export function useIsDark(): boolean {
+  const theme = useUiStore((s) => s.theme);
+  const os = useSyncExternalStore(subscribeOs, () => resolveDark('system'), () => false);
+  return theme === 'system' ? os : theme === 'dark';
 }

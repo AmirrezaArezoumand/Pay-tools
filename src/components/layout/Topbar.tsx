@@ -1,21 +1,21 @@
 import { CalendarDays, Menu, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useSettings } from '@/data/hooks/queries';
+import { formatDate } from '@/domain/periods';
+import type { Calendar, ISODate } from '@/domain/types';
+import { useToday } from '@/lib/today';
 import { useUiStore } from '@/stores/ui.store';
 
-// Display-only; real date logic lives in src/domain/periods.ts (Phase 1).
-// Built from parts so the order is always «دوشنبه، ۹ آذر ۱۴۰۵» regardless of engine defaults.
-const todayLabel = () => {
-  const parts = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).formatToParts(new Date());
-  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? '';
-  return `${get('weekday')}، ${get('day')} ${get('month')} ${get('year')}`;
+// Saturday-first, indexed by Date.getUTCDay() (0 = Sunday).
+const WEEKDAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
+const label = (today: ISODate, cal: Calendar) => {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}، ${formatDate(today, cal)}`;
 };
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const today = useToday();
+  const cal = useSettings()?.calendar ?? 'jalali';
   return (
     <header className="flex items-center gap-3 border-b border-border bg-card/80 px-4 py-3 backdrop-blur lg:px-8">
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="باز کردن منو" onClick={onOpenMenu}>
@@ -23,7 +23,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
       </Button>
       <span className="hidden items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm sm:flex">
         <CalendarDays aria-hidden className="size-4 text-muted" />
-        {todayLabel()}
+        {label(today, cal)}
       </span>
       <div className="ms-auto">
         <Button onClick={() => useUiStore.getState().openAddTransaction()} title="میانبر: N">
