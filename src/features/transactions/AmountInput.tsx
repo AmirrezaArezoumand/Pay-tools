@@ -48,7 +48,8 @@ export function AmountInput({ label, value, onChange, decimals, error, hint, suf
             dir="ltr"
             inputMode="decimal"
             autoComplete="off"
-            className={suffix ? 'pe-16 text-start' : 'text-start'}
+            // The input is LTR (digits) inside an RTL page; the suffix sits on its physical left edge, where LTR text starts.
+            className={suffix ? 'pl-16 text-start' : 'text-start'}
             value={value}
             onChange={(e) => {
               const raw = e.target.value;
@@ -58,7 +59,7 @@ export function AmountInput({ label, value, onChange, decimals, error, hint, suf
               onChange(next);
             }}
           />
-          {suffix && <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted">{suffix}</span>}
+          {suffix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">{suffix}</span>}
         </div>
       )}
     </Field>

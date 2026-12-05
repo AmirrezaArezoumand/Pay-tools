@@ -226,3 +226,22 @@ test('month filter keeps this month and hides it for another month', async ({ pa
   await page.getByRole('button', { name: 'پاک‌کردن فیلترها' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'امروزی' })).toHaveCount(1);
 });
+
+test('the «تومان» suffix never overlaps the typed amount', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('ارز').selectOption('USD');
+  for (const label of ['مبلغ', 'نرخ هر ۱ دلار آمریکا به تومان']) {
+    const input = dialog(page).getByLabel(label);
+    await input.fill('95000');
+    const overlap = await input.evaluate((el: HTMLInputElement) => {
+      const suffix = el.parentElement!.querySelector('span');
+      if (!suffix) return false;
+      const s = suffix.getBoundingClientRect();
+      const i = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(el).paddingLeft);
+      // text starts at the left (dir=ltr); the suffix sits on the left edge in an RTL page
+      return s.right > i.left + pad + 0.5 && s.left < i.left + pad + 40 && s.left >= i.left;
+    });
+    expect(overlap, label).toBe(false);
+  }
+});
