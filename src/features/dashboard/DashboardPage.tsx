@@ -1,0 +1,96 @@
+import { Plus } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { Money } from '@/components/common/Money';
+import { Button } from '@/components/ui/button';
+import { useCategories, useSettings, useTransactions } from '@/data/hooks/queries';
+import { buildDashboardModel } from '@/domain/dashboard-model';
+import { faDigits, monthName } from '@/domain/periods';
+import { useToday } from '@/lib/today';
+import { useUiStore } from '@/stores/ui.store';
+import { KpiCard } from './KpiCard';
+import { Sparkline } from './Sparkline';
+import { StatStrip } from './StatStrip';
+
+export function DashboardPage() {
+  const txs = useTransactions();
+  const categories = useCategories({ includeArchived: true });
+  const settings = useSettings();
+  const today = useToday();
+
+  useEffect(() => { document.title = 'داشبورد — حسابداری شخصی'; }, []);
+
+  // Rebuilt only when the data, the settings or the date change — not on every keystroke elsewhere.
+  const model = useMemo(
+    () => (txs && categories && settings
+      ? buildDashboardModel({ txs, categories, initialBalance: settings.initialBalance, calendar: settings.calendar, today })
+      : null),
+    [txs, categories, settings, today],
+  );
+
+  if (!model || !settings) return <p className="py-10 text-center text-muted">در حال بارگذاری…</p>;
+
+  const cal = settings.calendar;
+  const unit = settings.displayUnit;
+  const m = (rial: number, tone?: 'income' | 'expense') => <Money rial={rial} unit={unit} tone={tone} />;
+
+  if (model.isEmpty) {
+    return (
+      <section>
+        <h1 className="mb-4 text-2xl font-bold">داشبورد</h1>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+          <p className="text-muted">هنوز تراکنشی ثبت نشده</p>
+          <Button onClick={() => useUiStore.getState().openAddTransaction()}><Plus aria-hidden />ثبت اولین تراکنش</Button>
+        </div>
+      </section>
+    );
+  }
+
+  const monthLabel = `${monthName(cal, model.month.month)} ${faDigits(model.month.year)}`;
+  const { stats } = model.year;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">داشبورد</h1>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <KpiCard title="درآمد ماه" subtitle={monthLabel} changePct={model.month.incomeChangePct}>
+          {m(model.month.summary.income, 'income')}
+        </KpiCard>
+        <KpiCard title="هزینه ماه" subtitle={monthLabel} changePct={model.month.expenseChangePct} goodWhenUp={false}>
+          {m(model.month.summary.expense, 'expense')}
+        </KpiCard>
+        <KpiCard
+          title="موجودی کل"
+          footer={<Sparkline values={model.balance.monthEnds.map((x) => x.value)} label="روند موجودی پایان ماه در ۶ ماه اخیر" />}
+        >
+          {m(model.balance.total)}
+        </KpiCard>
+      </div>
+      {model.month.futureCount > 0 && (
+        <p className="-mt-2 text-xs text-muted">شامل {faDigits(model.month.futureCount)} تراکنش آینده</p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <StatStrip
+          title="امروز"
+          items={[
+            { label: 'درآمد', value: m(model.day.income, 'income') },
+            { label: 'هزینه', value: m(model.day.expense, 'expense') },
+            { label: 'خالص', value: <Money rial={model.day.net} unit={unit} sign /> },
+          ]}
+        />
+        <StatStrip
+          title={`امسال ${faDigits(model.year.year)}`}
+          items={[
+            { label: 'درآمد', value: m(model.year.summary.income, 'income') },
+            { label: 'هزینه', value: m(model.year.summary.expense, 'expense') },
+            { label: 'خالص', value: <Money rial={model.year.summary.net} unit={unit} sign /> },
+            { label: 'بیشترین درآمد', value: stats.maxIncomeIndex === null ? '—' : monthName(cal, stats.maxIncomeIndex + 1) },
+            { label: 'میانگین ماهانهٔ درآمد', value: m(stats.avgIncome, 'income') },
+            { label: 'میانگین ماهانهٔ هزینه', value: m(stats.avgExpense, 'expense') },
+          ]}
+        />
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,93 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { ToastProvider } from '@/components/ui/toast';
+import { DbProvider } from '@/data/hooks/db-context';
+import { createTransaction } from '@/data/repos/transactions.repo';
+import { createTestDb } from '@/data/test-utils';
+import { useUiStore } from '@/stores/ui.store';
+import { DashboardPage } from './DashboardPage';
+
+type Db = ReturnType<typeof createTestDb>;
+let n = 0;
+const base = { type: 'expense' as const, currency: 'IRR', rate: null, categoryId: 'cat-food' };
+const add = (db: Db, o: Partial<Parameters<typeof createTransaction>[1]> & { amount: number; date: string }) =>
+  createTransaction(db, { id: `x${++n}`, reason: 'تست', ...base, ...o });
+const toman = (t: number) => t * 10; // rial
+
+function mount(db: Db) {
+  return render(<MemoryRouter><DbProvider db={db}><ToastProvider><DashboardPage /></ToastProvider></DbProvider></MemoryRouter>);
+}
+const card = (name: string) => screen.getByRole('group', { name });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 5, 12, 0, 0)); // 5 Dec 2026 = 14 Azar 1405
+  useUiStore.setState({ txDialog: { open: false, editing: null } });
+});
+afterEach(() => vi.useRealTimers());
+
+describe('DashboardPage', () => {
+  it('shows exact month, balance, day and year numbers computed from the stored rows', async () => {
+    const db = createTestDb();
+    await add(db, { type: 'income', amount: toman(35_000_000), date: '2026-12-05', categoryId: 'cat-salary' }); // today
+    await add(db, { type: 'income', amount: toman(20_000_000), date: '2026-11-10', categoryId: 'cat-salary' }); // Aban (prev month)
+    await add(db, { amount: toman(1_200_000), date: '2026-12-01' });
+    await add(db, { amount: 5000, currency: 'USD', rate: toman(95_000), date: '2026-12-02' }); // 50 USD → 4,750,000 toman
+    await add(db, { amount: toman(100_000), date: '2026-12-10' }); // future, same month
+    mount(db);
+    await screen.findByRole('group', { name: 'درآمد ماه' });
+    expect(card('درآمد ماه')).toHaveTextContent('۳۵٬۰۰۰٬۰۰۰');
+    expect(card('هزینه ماه')).toHaveTextContent('۶٬۰۵۰٬۰۰۰'); // 1.2M + 4.75M + 0.1M future
+    expect(card('موجودی کل')).toHaveTextContent('۴۹٬۰۵۰٬۰۰۰'); // future row excluded
+    expect(card('درآمد ماه')).toHaveTextContent('۷۵٪'); // 35M vs 20M
+    expect(card('هزینه ماه')).toHaveTextContent('—'); // nothing spent last month
+    expect(screen.getByText('شامل ۱ تراکنش آینده')).toBeInTheDocument();
+    expect(card('امروز')).toHaveTextContent('۳۵٬۰۰۰٬۰۰۰');
+    expect(card('امسال ۱۴۰۵')).toHaveTextContent('۵۵٬۰۰۰٬۰۰۰');
+  });
+
+  it('odd rial amounts keep their one decimal', async () => {
+    const db = createTestDb();
+    await add(db, { amount: 5, currency: 'USD', rate: 950010, date: '2026-12-02' }); // 0.05 USD → 47500.5 rial
+    mount(db);
+    await screen.findByRole('group', { name: 'هزینه ماه' });
+    expect(card('هزینه ماه')).toHaveTextContent('۴٬۷۵۰٫۱');
+  });
+
+  it('no future note when nothing is in the future', async () => {
+    const db = createTestDb();
+    await add(db, { amount: 1000, date: '2026-12-01' });
+    mount(db);
+    await screen.findByRole('group', { name: 'هزینه ماه' });
+    expect(screen.queryByText(/تراکنش آینده/)).not.toBeInTheDocument();
+  });
+
+  it('empty database → friendly empty state, its button opens the add dialog', async () => {
+    mount(createTestDb());
+    fireEvent.click(await screen.findByRole('button', { name: 'ثبت اولین تراکنش' }));
+    expect(useUiStore.getState().txDialog.open).toBe(true);
+    expect(screen.queryByRole('group', { name: 'درآمد ماه' })).not.toBeInTheDocument();
+  });
+
+  it('cards update live when a row is added, without reloading', async () => {
+    const db = createTestDb();
+    await add(db, { amount: toman(1000), date: '2026-12-01' });
+    mount(db);
+    await screen.findByRole('group', { name: 'هزینه ماه' });
+    expect(card('هزینه ماه')).toHaveTextContent('۱٬۰۰۰');
+    await add(db, { amount: toman(500), date: '2026-12-02' });
+    await waitFor(() => expect(card('هزینه ماه')).toHaveTextContent('۱٬۵۰۰'));
+  });
+
+  it('a deleted row disappears from the cards', async () => {
+    const db = createTestDb();
+    const t = await add(db, { amount: toman(700), date: '2026-12-01' });
+    await add(db, { amount: toman(300), date: '2026-12-02' });
+    mount(db);
+    await screen.findByRole('group', { name: 'هزینه ماه' });
+    const { softDeleteTransaction } = await import('@/data/repos/transactions.repo');
+    await softDeleteTransaction(db, t.id);
+    await waitFor(() => expect(within(card('هزینه ماه')).queryByText('۱٬۰۰۰')).not.toBeInTheDocument());
+    expect(card('هزینه ماه')).toHaveTextContent('۳۰۰');
+  });
+});
