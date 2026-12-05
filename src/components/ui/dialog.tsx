@@ -16,6 +16,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  const pressStart = useRef<EventTarget | null>(null); // where the mouse went down: a drag that ends on the backdrop must not close
 
   useEffect(() => {
     const el = ref.current;
@@ -23,6 +24,8 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
     if (open && !el.hasAttribute('open')) {
       opener.current = document.activeElement as HTMLElement | null;
       el.showModal();
+      // Land on the first field, not on the close button (typing / Enter must go to the form).
+      el.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])')?.focus();
     } else if (!open && el.hasAttribute('open')) {
       el.close();
       opener.current?.focus();
@@ -41,7 +44,12 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
         className,
       )}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === ref.current) onClose(); }}
+      onMouseDown={(e) => { pressStart.current = e.target; }}
+      onClick={(e) => {
+        const startedOnBackdrop = pressStart.current === null || pressStart.current === ref.current;
+        pressStart.current = null;
+        if (e.target === ref.current && startedOnBackdrop) onClose();
+      }}
     >
       {open && (
         <div className="p-5">

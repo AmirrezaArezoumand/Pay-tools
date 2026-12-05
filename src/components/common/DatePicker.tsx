@@ -102,7 +102,12 @@ export function DatePicker({ label, value, onChange, calendar, onValidityChange 
   const today = todayISO();
 
   return (
-    <div ref={root} className="relative flex flex-col gap-1.5">
+    <div
+      ref={root}
+      className="relative flex flex-col gap-1.5"
+      // Whatever inside has focus (button or grid), Esc closes just the popup, never an enclosing dialog.
+      onKeyDown={(e) => { if (open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); toggle.current?.focus(); } }}
+    >
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <div className="flex gap-2">
         <Input
@@ -124,10 +129,7 @@ export function DatePicker({ label, value, onChange, calendar, onValidityChange 
       {invalid && <p id={`${id}-err`} className="text-xs text-expense">{INVALID}</p>}
 
       {open && (
-        <div
-          className="absolute start-0 top-full z-20 mt-1 w-72 rounded-xl border border-border bg-card p-3 shadow-xl"
-          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); toggle.current?.focus(); } }}
-        >
+        <div className="absolute start-0 top-full z-20 mt-1 w-72 rounded-xl border border-border bg-card p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
             <Button type="button" variant="ghost" size="icon" aria-label="ماه بعد" onClick={() => shiftMonth(1)}><ChevronLeft /></Button>
             <span className="text-sm font-bold">{monthName(calendar, view.month)} {faDigits(view.year)}</span>

@@ -190,6 +190,43 @@ describe('TransactionDialog — add', () => {
   });
 });
 
+describe('TransactionDialog — review fixes', () => {
+  it('switching foreign currency never keeps the previous currency’s rate', async () => {
+    const { db } = setup();
+    await db.currencies.update('EUR', { lastRate: 1_100_000 });
+    await openAdd();
+    type('ارز', 'USD');
+    type('نرخ هر ۱ دلار آمریکا به تومان', '۹۵٬۰۰۰');
+    type('ارز', 'EUR');
+    expect(field('نرخ هر ۱ یورو به تومان').value).toBe('۱۱۰٬۰۰۰'); // EUR's own last rate
+    type('ارز', 'USD');
+    expect(field('نرخ هر ۱ دلار آمریکا به تومان').value).toBe(''); // USD has no stored rate → empty, must be typed
+  });
+
+  it('a successful foreign save remembers the rate for the next entry', async () => {
+    const { db } = setup();
+    await openAdd();
+    type('ارز', 'USD'); type('مبلغ', '۵۰'); type('دلیل', 'اشتراک'); type('نرخ هر ۱ دلار آمریکا به تومان', '۹۵٬۰۰۰');
+    submit();
+    await waitFor(async () => expect((await db.currencies.get('USD'))?.lastRate).toBe(950000));
+  });
+
+  it('the amount field has focus when the dialog opens', async () => {
+    setup();
+    await openAdd();
+    await waitFor(() => expect(field('مبلغ')).toHaveFocus());
+  });
+
+  it('after «ثبت و بعدی» focus is back on the amount field', async () => {
+    const { db } = setup();
+    await openAdd();
+    fillBasic();
+    submit('ثبت و بعدی');
+    await waitFor(async () => expect(await rows(db)).toHaveLength(1));
+    await waitFor(() => expect(field('مبلغ')).toHaveFocus());
+  });
+});
+
 describe('TransactionDialog — edit', () => {
   const usd = { id: 'u1', type: 'expense' as const, amount: 5000, currency: 'USD', rate: 950000, reason: 'اشتراک', categoryId: 'cat-bills', date: '2026-11-29' };
 

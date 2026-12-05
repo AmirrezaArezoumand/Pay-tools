@@ -93,4 +93,16 @@ describe('DatePicker', () => {
     fireEvent.keyDown(screen.getByRole('grid'), { key: 'Escape' });
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
+
+  it('Escape pressed while focus is still on the calendar button closes only the popup', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'باز کردن تقویم' }));
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    const outer = vi.fn();
+    document.addEventListener('keydown', outer);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'باز کردن تقویم' }), { key: 'Escape' });
+    document.removeEventListener('keydown', outer);
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(outer).not.toHaveBeenCalled(); // never reaches an enclosing dialog
+  });
 });

@@ -24,8 +24,10 @@ export function Button({
   variant,
   size,
   asChild = false,
+  type,
   ...props
 }: ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Comp = asChild ? Slot : 'button';
-  return <Comp className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+  // Default to type="button": a button inside a <form> must never submit it by accident.
+  return <Comp className={cn(buttonVariants({ variant, size }), className)} {...(asChild ? {} : { type: type ?? 'button' })} {...(asChild && type ? { type } : {})} {...props} />;
 }

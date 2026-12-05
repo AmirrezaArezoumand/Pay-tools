@@ -42,6 +42,7 @@ test('N opens quick entry, but not while typing in a field', async ({ page }) =>
   await page.locator('body').click({ position: { x: 5, y: 5 } });
   await page.keyboard.press('n');
   await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).getByLabel('مبلغ')).toBeFocused(); // typing starts immediately
   await dialog(page).getByLabel('دلیل').focus();
   await page.keyboard.type('nnn');
   await expect(dialog(page).getByLabel('دلیل')).toHaveValue('nnn');
@@ -101,4 +102,127 @@ test('no horizontal scroll with the dialog open', async ({ page }) => {
   await openAdd(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
+});
+
+const save = async (page: Page, name = 'ثبت و بستن') => dialog(page).getByRole('button', { name }).click();
+
+test('foreign currency: live toman preview, stored with original amount shown', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('ارز').selectOption('USD');
+  await dialog(page).getByLabel('مبلغ').fill('50');
+  await dialog(page).getByLabel('دلیل').fill('اشتراک دلاری');
+  await dialog(page).getByLabel('نرخ هر ۱ دلار آمریکا به تومان').fill('95000');
+  await expect(dialog(page).getByText('≈ ۴٬۷۵۰٬۰۰۰ تومان')).toBeVisible();
+  await save(page);
+  const row = page.getByRole('listitem').filter({ hasText: 'اشتراک دلاری' });
+  await expect(row).toContainText('۵۰ USD');
+  await expect(row).toContainText('۴٬۷۵۰٬۰۰۰');
+  // the rate is remembered for the next USD entry
+  await openAdd(page);
+  await dialog(page).getByLabel('ارز').selectOption('USD');
+  await expect(dialog(page).getByLabel('نرخ هر ۱ دلار آمریکا به تومان')).toHaveValue('۹۵٬۰۰۰');
+});
+
+test('switching currency never keeps the previous rate', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('ارز').selectOption('USD');
+  await dialog(page).getByLabel('نرخ هر ۱ دلار آمریکا به تومان').fill('95000');
+  await dialog(page).getByLabel('ارز').selectOption('EUR');
+  await expect(dialog(page).getByLabel('نرخ هر ۱ یورو به تومان')).toHaveValue('');
+});
+
+test('duplicate warning: cancel saves nothing, confirm saves', async ({ page }) => {
+  const fill = async () => {
+    await openAdd(page);
+    await dialog(page).getByLabel('مبلغ').fill('777');
+    await dialog(page).getByLabel('دلیل').fill('تکراری');
+    await save(page);
+  };
+  await fill();
+  await expect(page.getByRole('listitem').filter({ hasText: 'تکراری' })).toHaveCount(1);
+  await fill();
+  await expect(page.getByText(/تراکنش مشابهی/)).toBeVisible();
+  await page.getByRole('button', { name: 'انصراف' }).click();
+  await dialog(page).getByRole('button', { name: 'بستن', exact: true }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'تکراری' })).toHaveCount(1);
+  await fill();
+  await page.getByRole('button', { name: 'ثبت کن' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'تکراری' })).toHaveCount(2);
+});
+
+test('a future date warns, still saves, and the row is badged «آینده»', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('مبلغ').fill('100');
+  await dialog(page).getByLabel('دلیل').fill('آینده‌نگر');
+  await dialog(page).getByLabel('تاریخ', { exact: true }).fill('۱۵۰۰/۰۱/۰۱');
+  await dialog(page).getByLabel('تاریخ', { exact: true }).blur();
+  await expect(dialog(page).getByText('این تراکنش برای تاریخ آینده ثبت می‌شود')).toBeVisible();
+  await save(page);
+  await expect(page.getByRole('listitem').filter({ hasText: 'آینده‌نگر' })).toContainText('آینده');
+});
+
+test('Esc with the calendar open closes only the calendar, never the form', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('دلیل').fill('نباید پاک شود');
+  await dialog(page).getByRole('button', { name: 'باز کردن تقویم' }).click();
+  await expect(dialog(page).getByRole('grid')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page).getByRole('grid')).toBeHidden();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).getByLabel('دلیل')).toHaveValue('نباید پاک شود');
+});
+
+test('a drag that ends on the backdrop does not close the form or lose typed text', async ({ page }) => {
+  await openAdd(page);
+  const reason = dialog(page).getByLabel('دلیل');
+  await reason.fill('متن مهم');
+  const box = (await reason.boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(5, 5); // release over the backdrop
+  await page.mouse.up();
+  await expect(dialog(page)).toBeVisible();
+  await expect(reason).toHaveValue('متن مهم');
+});
+
+test('«ثبت و بعدی» keeps focus flowing and its toast is visible above the open dialog', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('مبلغ').fill('10');
+  await dialog(page).getByLabel('دلیل').fill('اولی');
+  await save(page, 'ثبت و بعدی');
+  await expect(dialog(page).getByLabel('مبلغ')).toBeFocused();
+  const toast = page.getByText('ثبت شد');
+  await expect(toast).toBeVisible();
+  // The region is a popover in the top layer: it is drawn above the modal's backdrop, not under it.
+  const inTopLayer = await toast.evaluate((el) => !!el.closest('[popover]')?.matches(':popover-open'));
+  expect(inTopLayer).toBe(true);
+  await page.screenshot({ path: 'test-results/toast-over-dialog.png' });
+});
+
+test('delete puts keyboard focus on «برگردان» and Enter undoes', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('مبلغ').fill('10');
+  await dialog(page).getByLabel('دلیل').fill('کیبوردی');
+  await save(page);
+  const row = page.getByRole('listitem').filter({ hasText: 'کیبوردی' });
+  await row.getByRole('button', { name: 'حذف کیبوردی' }).click();
+  await page.getByRole('button', { name: 'حذف کن' }).click();
+  await expect(page.getByRole('button', { name: 'برگردان' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveCount(1);
+});
+
+test('month filter keeps this month and hides it for another month', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('مبلغ').fill('10');
+  await dialog(page).getByLabel('دلیل').fill('امروزی');
+  await save(page);
+  await page.getByLabel('بازه').selectOption('month');
+  await expect(page.getByRole('listitem').filter({ hasText: 'امروزی' })).toHaveCount(1);
+  const month = page.getByLabel('ماه', { exact: true });
+  const current = await month.inputValue();
+  await month.selectOption(current === '1' ? '2' : '1');
+  await expect(page.getByText('نتیجه‌ای پیدا نشد')).toBeVisible();
+  await page.getByRole('button', { name: 'پاک‌کردن فیلترها' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'امروزی' })).toHaveCount(1);
 });

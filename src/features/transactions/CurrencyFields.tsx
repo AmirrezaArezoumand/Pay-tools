@@ -37,11 +37,8 @@ export function CurrencyFields({ currencies, currency, onCurrency, amountText, o
   const changeCurrency = (code: string) => {
     onCurrency(code);
     const next = currencies.find((c) => c.code === code);
-    if (next && next.code !== BASE_CURRENCY) {
-      if (rateText.trim() === '' && next.lastRate) onRate(formatMoney(next.lastRate, 'toman')); // prefill last rate
-    } else {
-      onRate('');
-    }
+    // A rate belongs to one currency: never carry it over. Use the new currency's last rate, else make the user type it.
+    onRate(next && next.code !== BASE_CURRENCY && next.lastRate ? formatMoney(next.lastRate, 'toman') : '');
     onAmount(formatAmountText(amountText, next ? inputDecimals(next) : 1));
   };
 

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { Button } from './button';
 import { Dialog, ConfirmDialog } from './dialog';
 import { Field } from './field';
 import { Input } from './input';
@@ -44,6 +45,47 @@ describe('Dialog', () => {
   });
 });
 
+describe('Review fixes — Dialog / Button / Toast', () => {
+  it('a drag that starts inside the dialog and ends on the backdrop does not close it', () => {
+    const onClose = vi.fn();
+    render(<Dialog open onClose={onClose} title="t"><input aria-label="داخل" /></Dialog>);
+    const dlg = screen.getByRole('dialog', { hidden: true });
+    fireEvent.mouseDown(screen.getByLabelText('داخل'));
+    fireEvent.click(dlg); // the browser reports the click on the common ancestor
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(dlg);
+    fireEvent.click(dlg);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  it('Button defaults to type=button so it never submits a surrounding form by accident', () => {
+    render(<><Button>الف</Button><Button type="submit">ب</Button></>);
+    expect(screen.getByText('الف')).toHaveAttribute('type', 'button');
+    expect(screen.getByText('ب')).toHaveAttribute('type', 'submit');
+  });
+  it('a toast with an action takes focus, and hover pauses its timer', () => {
+    vi.useFakeTimers();
+    try {
+      let api!: ReturnType<typeof useToast>;
+      const Grab = () => { api = useToast(); return null; };
+      render(<ToastProvider><Grab /></ToastProvider>);
+      act(() => api.show('حذف شد', { actionLabel: 'برگردان', onAction: () => undefined, ms: 8000 }));
+      expect(screen.getByRole('button', { name: 'برگردان' })).toHaveFocus();
+      const toast = screen.getByText('حذف شد').parentElement!;
+      fireEvent.mouseEnter(toast);
+      act(() => { vi.advanceTimersByTime(20_000); });
+      expect(screen.getByText('حذف شد')).toBeInTheDocument();
+      fireEvent.mouseLeave(toast);
+      act(() => { vi.advanceTimersByTime(8_100); });
+      expect(screen.queryByText('حذف شد')).not.toBeInTheDocument();
+    } finally { vi.useRealTimers(); }
+  });
+  it('announcements live in one persistent polite live region', () => {
+    render(<ToastProvider><p>x</p></ToastProvider>);
+    const region = screen.getByRole('status', { name: 'اعلان‌ها' });
+    expect(region).toHaveAttribute('aria-live', 'polite');
+  });
+});
+
 describe('ConfirmDialog', () => {
   it('calls onConfirm only from the confirm button', () => {
     const onConfirm = vi.fn(); const onClose = vi.fn();
@@ -74,7 +116,7 @@ describe('Toast', () => {
     render(<ToastProvider><ToastHarness onAction={onAction} /></ToastProvider>);
     fireEvent.click(screen.getByText('a'));
     fireEvent.click(screen.getByText('b'));
-    expect(screen.getAllByRole('status')).toHaveLength(2);
+    expect(screen.getByRole('status', { name: 'اعلان‌ها' }).children).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'برگردان' }));
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('حذف شد')).not.toBeInTheDocument();

@@ -8,6 +8,7 @@ import { DatePicker } from '@/components/common/DatePicker';
 import { useDb } from '@/data/hooks/db-context';
 import { useCategories, useCurrencies, useSettings } from '@/data/hooks/queries';
 import { requestPersistence } from '@/data/persistence';
+import { setLastRate } from '@/data/repos/currencies.repo';
 import { createTransaction, listTransactions, updateTransaction, type TransactionDraft } from '@/data/repos/transactions.repo';
 import { toDataError } from '@/data/errors';
 import { findDuplicates } from '@/domain/duplicates';
@@ -84,7 +85,11 @@ function FormBody({ editing, onClose, currencies, allCategories, calendar }: {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dups, setDups] = useState<{ mode: SaveMode; list: Transaction[] } | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const dateValid = useRef(true);
+  // Focus the amount field when the form appears and after «ثبت و بعدی» (the clicked button is disabled meanwhile).
+  useEffect(() => { formRef.current?.querySelector('input')?.focus(); }, [focusTick]);
   const busy = useRef(false); // synchronous guard: state updates are too late for a fast double click
 
   const categories = allCategories.filter((c) => c.type === type && (c.archived === 0 || c.id === editing?.categoryId));
@@ -143,10 +148,12 @@ function FormBody({ editing, onClose, currencies, allCategories, calendar }: {
       }
       if (editing && patch) await updateTransaction(db, editing.id, patch);
       else await createTransaction(db, draft);
+      if (rate !== null) void setLastRate(db, currency, rate).catch(() => undefined); // next entry in this currency pre-fills it
       void requestPersistence().catch(() => undefined); // asks quietly; failure is not the user's problem
       toast.show(editing ? 'ذخیره شد' : 'ثبت شد');
       if (mode === 'close' || editing) { onClose(); return; }
       setAmountText(''); setReason(''); setNote(''); setId(crypto.randomUUID()); // type, category, currency, rate and date stay
+      setFocusTick((n) => n + 1);
     } catch (e) {
       setFormError(toDataError(e).userMessage); // the form is left exactly as typed
     } finally {
@@ -159,7 +166,7 @@ function FormBody({ editing, onClose, currencies, allCategories, calendar }: {
   const future = date > todayISO();
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       {formError && <p role="alert" className="rounded-xl border border-expense/40 bg-expense/10 p-3 text-sm text-expense">{formError}</p>}
 
       <div role="radiogroup" aria-label="نوع تراکنش" className="grid grid-cols-2 gap-2">
