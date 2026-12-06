@@ -8,8 +8,10 @@ import { faDigits, monthName } from '@/domain/periods';
 import { useToday } from '@/lib/today';
 import { useUiStore } from '@/stores/ui.store';
 import { KpiCard } from './KpiCard';
+import { ExpenseDonut } from './ExpenseDonut';
 import { Sparkline } from './Sparkline';
 import { StatStrip } from './StatStrip';
+import { TrendChart } from './TrendChart';
 
 export function DashboardPage() {
   const txs = useTransactions();
@@ -69,6 +71,17 @@ export function DashboardPage() {
       {model.month.futureCount > 0 && (
         <p className="-mt-2 text-xs text-muted">شامل {faDigits(model.month.futureCount)} تراکنش آینده</p>
       )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="trend-h" className="rounded-2xl border border-border bg-card p-4">
+          <h2 id="trend-h" className="mb-3 text-base font-semibold">درآمد و هزینهٔ ۶ ماه اخیر</h2>
+          <TrendChart trend={model.trend} unit={unit} />
+        </section>
+        <section aria-labelledby="donut-h" className="rounded-2xl border border-border bg-card p-4">
+          <h2 id="donut-h" className="mb-3 text-base font-semibold">سهم دسته‌ها از هزینهٔ {monthLabel}</h2>
+          <ExpenseDonut slices={model.expenseDonut} unit={unit} />
+        </section>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <StatStrip
