@@ -32,10 +32,27 @@ const ISSUE_KEY: Record<string, keyof Errors> = {
 export function TransactionDialog() {
   const { open, editing } = useUiStore((s) => s.txDialog);
   const close = useUiStore((s) => s.closeTransactionDialog);
+  const dirty = useRef(false); // set by the form: does it hold input that closing would lose?
+  const [asking, setAsking] = useState(false);
+  // × / Esc / backdrop go through here; saving and the confirmation call `close` directly.
+  const requestClose = () => { if (dirty.current) setAsking(true); else close(); };
+  useEffect(() => { if (!open) setAsking(false); }, [open]);
   return (
-    <Dialog open={open} onClose={close} title={editing ? 'ویرایش تراکنش' : 'ثبت تراکنش'}>
-      <TransactionForm editing={editing} onClose={close} />
-    </Dialog>
+    <>
+      <Dialog open={open} onClose={requestClose} title={editing ? 'ویرایش تراکنش' : 'ثبت تراکنش'}>
+        <TransactionForm editing={editing} onClose={close} onDirtyChange={(d) => { dirty.current = d; }} />
+      </Dialog>
+      <ConfirmDialog
+        open={open && asking}
+        title="بستن بدون ذخیره؟"
+        message={<p>اطلاعاتی که وارد کرده‌اید ذخیره نشده و با بستن فرم از بین می‌رود.</p>}
+        confirmLabel="دور بینداز"
+        cancelLabel="ادامهٔ ویرایش"
+        danger
+        onClose={() => setAsking(false)}
+        onConfirm={() => { setAsking(false); close(); }}
+      />
+    </>
   );
 }
 
@@ -56,17 +73,17 @@ export function AppShortcuts() {
   return null;
 }
 
-function TransactionForm({ editing, onClose }: { editing: Transaction | null; onClose: () => void }) {
+function TransactionForm({ editing, onClose, onDirtyChange }: { editing: Transaction | null; onClose: () => void; onDirtyChange: (dirty: boolean) => void }) {
   const currencies = useCurrencies();
   const allCategories = useCategories({ includeArchived: true });
   const settings = useSettings();
   if (!currencies || !allCategories || !settings) return <p className="py-8 text-center text-sm text-muted">در حال بارگذاری…</p>;
   // Data is ready here, so the body can initialise every field (including stored amount/rate) without an effect.
-  return <FormBody editing={editing} onClose={onClose} currencies={currencies} allCategories={allCategories} calendar={settings.calendar} />;
+  return <FormBody editing={editing} onClose={onClose} onDirtyChange={onDirtyChange} currencies={currencies} allCategories={allCategories} calendar={settings.calendar} />;
 }
 
-function FormBody({ editing, onClose, currencies, allCategories, calendar }: {
-  editing: Transaction | null; onClose: () => void; currencies: Currency[]; allCategories: Category[]; calendar: Calendar;
+function FormBody({ editing, onClose, onDirtyChange, currencies, allCategories, calendar }: {
+  editing: Transaction | null; onClose: () => void; onDirtyChange: (dirty: boolean) => void; currencies: Currency[]; allCategories: Category[]; calendar: Calendar;
 }) {
   const db = useDb();
   const toast = useToast();
@@ -96,6 +113,16 @@ function FormBody({ editing, onClose, currencies, allCategories, calendar }: {
   const effectiveCategory = categories.some((c) => c.id === categoryId) ? categoryId : (categories[0]?.id ?? '');
   const cur = currencies.find((c) => c.code === currency);
   const decimalsOf = (code: string) => { const c = currencies.find((x) => x.code === code); return c ? inputDecimals(c) : 1; };
+
+  // Unsaved input = typed text (add), or any field that differs from the stored row (edit).
+  // Pre-filled values (date, rate, currency) never count on their own for a new entry.
+  const dirty = editing
+    ? type !== editing.type || currency !== editing.currency || reason !== editing.reason || date !== editing.date
+      || effectiveCategory !== editing.categoryId || note !== (editing.note ?? '')
+      || amountText !== (editCur ? amountToText(editing.amount, inputDecimals(editCur)) : '')
+      || rateText !== (editing.rate != null ? amountToText(editing.rate, 1) : '')
+    : amountText.trim() !== '' || reason.trim() !== '' || note.trim() !== '';
+  useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false); }, [dirty, onDirtyChange]);
 
   const clear = (k: keyof Errors) => setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
   const changeType = (t: TxType) => { setType(t); setCategoryId(''); };

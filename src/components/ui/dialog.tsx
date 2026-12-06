@@ -69,17 +69,19 @@ interface ConfirmProps {
   title: string;
   message: ReactNode;
   confirmLabel: string;
+  /** Label of the button that backs out; «انصراف» unless the question needs a clearer one. */
+  cancelLabel?: string;
   danger?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel, danger, onConfirm, onClose }: ConfirmProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel = 'انصراف', danger, onConfirm, onClose }: ConfirmProps) {
   return (
     <Dialog open={open} onClose={onClose} title={title}>
       <div className="text-sm leading-7">{message}</div>
       <div className="mt-5 flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>انصراف</Button>
+        <Button variant="outline" onClick={onClose}>{cancelLabel}</Button>
         <Button className={danger ? 'bg-expense hover:bg-expense/90' : undefined} onClick={onConfirm}>{confirmLabel}</Button>
       </div>
     </Dialog>

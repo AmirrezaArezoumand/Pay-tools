@@ -289,3 +289,78 @@ describe('TransactionDialog — shortcut', () => {
     expect(useUiStore.getState().txDialog.open).toBe(true);
   });
 });
+
+describe('TransactionDialog — closing with unsaved input', () => {
+  const closeBtn = () => screen.getByRole('button', { name: (n) => n === 'بستن' });
+  const discardPrompt = () => screen.queryByRole('dialog', { name: 'بستن بدون ذخیره؟' });
+
+  it('an untouched add form closes at once, no question', async () => {
+    setup();
+    await openAdd();
+    fireEvent.click(closeBtn());
+    expect(useUiStore.getState().txDialog.open).toBe(false);
+  });
+
+  it('typed text → closing asks first; «ادامه» keeps everything typed', async () => {
+    setup();
+    await openAdd();
+    fillBasic();
+    fireEvent.click(closeBtn());
+    expect(await screen.findByRole('dialog', { name: 'بستن بدون ذخیره؟' })).toBeInTheDocument();
+    expect(useUiStore.getState().txDialog.open).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'ادامهٔ ویرایش' }));
+    await waitFor(() => expect(discardPrompt()).not.toBeInTheDocument());
+    expect(field('دلیل').value).toBe('خرید کتاب');
+    expect(field('مبلغ').value).toBe('۱۲۰٬۰۰۰');
+  });
+
+  it('«دور بینداز» closes the form and writes nothing', async () => {
+    const { db } = setup();
+    await openAdd();
+    fillBasic();
+    fireEvent.click(closeBtn());
+    fireEvent.click(await screen.findByRole('button', { name: 'دور بینداز' }));
+    await waitFor(() => expect(useUiStore.getState().txDialog.open).toBe(false));
+    expect(await rows(db)).toHaveLength(0);
+  });
+
+  it('Esc is guarded the same way', async () => {
+    setup();
+    await openAdd();
+    fillBasic();
+    fireEvent(screen.getByRole('dialog', { name: 'ثبت تراکنش' }), new Event('cancel', { cancelable: true }));
+    expect(await screen.findByRole('dialog', { name: 'بستن بدون ذخیره؟' })).toBeInTheDocument();
+  });
+
+  it('after «ثبت و بعدی» the cleared form closes without asking', async () => {
+    const { db } = setup();
+    await openAdd();
+    fillBasic();
+    submit('ثبت و بعدی');
+    await waitFor(async () => expect(await rows(db)).toHaveLength(1));
+    await waitFor(() => expect(field('مبلغ').value).toBe(''));
+    fireEvent.click(closeBtn());
+    expect(useUiStore.getState().txDialog.open).toBe(false);
+  });
+
+  it('edit: untouched closes at once, a changed note asks', async () => {
+    const { db } = setup();
+    const t = await createTransaction(db, { id: 'e1', type: 'expense', amount: 500, currency: 'IRR', rate: null, reason: 'قدیمی', categoryId: 'cat-food', date: todayISO() });
+    await openEdit(t, '۵۰');
+    fireEvent.click(closeBtn());
+    expect(useUiStore.getState().txDialog.open).toBe(false);
+    await openEdit(t, '۵۰');
+    type('یادداشت (اختیاری)', 'چیزی');
+    fireEvent.click(closeBtn());
+    expect(await screen.findByRole('dialog', { name: 'بستن بدون ذخیره؟' })).toBeInTheDocument();
+  });
+
+  it('a successful save closes without asking', async () => {
+    setup();
+    await openAdd();
+    fillBasic();
+    submit();
+    await waitFor(() => expect(useUiStore.getState().txDialog.open).toBe(false));
+    expect(discardPrompt()).not.toBeInTheDocument();
+  });
+});

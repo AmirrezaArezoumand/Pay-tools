@@ -144,6 +144,7 @@ test('duplicate warning: cancel saves nothing, confirm saves', async ({ page }) 
   await expect(page.getByText(/تراکنش مشابهی/)).toBeVisible();
   await page.getByRole('button', { name: 'انصراف' }).click();
   await dialog(page).getByRole('button', { name: 'بستن', exact: true }).click();
+  await page.getByRole('button', { name: 'دور بینداز' }).click(); // the typed row is unsaved, so closing asks first
   await expect(page.getByRole('listitem').filter({ hasText: 'تکراری' })).toHaveCount(1);
   await fill();
   await page.getByRole('button', { name: 'ثبت کن' }).click();
@@ -244,4 +245,18 @@ test('the «تومان» suffix never overlaps the typed amount', async ({ page 
     });
     expect(overlap, label).toBe(false);
   }
+});
+
+test('closing a half-filled form asks first; discarding writes nothing', async ({ page }) => {
+  await openAdd(page);
+  await dialog(page).getByLabel('دلیل').fill('نیمه‌کاره');
+  await page.keyboard.press('Escape');
+  const ask = page.getByRole('dialog', { name: 'بستن بدون ذخیره؟' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'ادامهٔ ویرایش' }).click();
+  await expect(dialog(page).getByLabel('دلیل')).toHaveValue('نیمه‌کاره');
+  await page.keyboard.press('Escape');
+  await ask.getByRole('button', { name: 'دور بینداز' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole('listitem').filter({ hasText: 'نیمه‌کاره' })).toHaveCount(0);
 });
