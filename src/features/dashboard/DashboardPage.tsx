@@ -55,7 +55,10 @@ export function DashboardPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">داشبورد</h1>
+      <div>
+        <h1 className="text-2xl font-bold">داشبورد</h1>
+        <p className="text-sm text-muted">{unit === 'toman' ? 'مبالغ به تومان' : 'مبالغ به ریال'}</p>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <KpiCard title="درآمد ماه" subtitle={monthLabel} changePct={model.month.incomeChangePct}>

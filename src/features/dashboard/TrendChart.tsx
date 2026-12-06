@@ -19,7 +19,7 @@ export function TrendChart({ trend, unit }: { trend: DashboardModel['trend']; un
     <div>
       <div aria-hidden="true" className="h-56 w-full" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />
             <YAxis hide />

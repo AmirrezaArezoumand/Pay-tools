@@ -14,13 +14,16 @@ export function QuickReport({ txs, calendar, unit, today }: { txs: readonly Tran
   const [mode, setMode] = useState<Mode>('month');
   const [start, setStart] = useState<ISODate>(today);
   const [end, setEnd] = useState<ISODate>(today);
+  const [startOk, setStartOk] = useState(true);
+  const [endOk, setEndOk] = useState(true);
   const { year, month } = yearMonthOf(today, calendar);
 
   const range = useMemo(() => {
     if (mode === 'month') return monthRange(calendar, year, month);
     if (mode === 'year') return yearRange(calendar, year);
-    return start <= end ? customRange(start, end) : null; // an inverted range is shown as an error, never silently swapped
-  }, [mode, calendar, year, month, start, end]);
+    // A half-typed date or an inverted range gives no totals at all — never the previous valid range.
+    return startOk && endOk && start <= end ? customRange(start, end) : null;
+  }, [mode, calendar, year, month, start, end, startOk, endOk]);
   const sum = useMemo(() => (range ? summarize(txs.filter((t) => t.deleted === 0), range) : null), [txs, range]);
 
   return (
@@ -35,8 +38,8 @@ export function QuickReport({ txs, calendar, unit, today }: { txs: readonly Tran
       </div>
       {mode === 'range' && (
         <div className="mb-3 grid gap-3 sm:grid-cols-2">
-          <DatePicker label="از تاریخ" value={start} onChange={setStart} calendar={calendar} />
-          <DatePicker label="تا تاریخ" value={end} onChange={setEnd} calendar={calendar} />
+          <DatePicker label="از تاریخ" value={start} onChange={setStart} onValidityChange={setStartOk} calendar={calendar} />
+          <DatePicker label="تا تاریخ" value={end} onChange={setEnd} onValidityChange={setEndOk} calendar={calendar} />
         </div>
       )}
       {sum ? (
@@ -46,11 +49,11 @@ export function QuickReport({ txs, calendar, unit, today }: { txs: readonly Tran
           <div><dt className="text-xs text-muted">خالص</dt><dd className="font-semibold"><Money rial={sum.net} unit={unit} sign /></dd></div>
         </dl>
       ) : (
-        <p role="alert" className="text-sm text-expense">تاریخ شروع بعد از تاریخ پایان است</p>
+        <p role="alert" className="text-sm text-expense">بازهٔ تاریخ معتبر نیست (تاریخ را درست وارد کنید و شروع را قبل از پایان بگذارید)</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Link to={LINK[mode]} className="text-sm text-primary hover:underline">مشاهده گزارش</Link>
-        <button type="button" disabled title="خروجی PDF در فاز ۶ اضافه می‌شود" className="text-sm text-muted disabled:cursor-not-allowed">خروجی PDF (به‌زودی)</button>
+        {range && <Link to={LINK[mode]} className="text-sm text-primary hover:underline">مشاهده گزارش</Link>}
+        <button type="button" disabled className="text-sm text-muted disabled:cursor-not-allowed">خروجی PDF (به‌زودی)</button>
       </div>
     </section>
   );

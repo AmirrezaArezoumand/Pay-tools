@@ -11,7 +11,7 @@ export function ExpenseDonut({ slices, unit }: { slices: readonly DonutSlice[]; 
     <div className="flex flex-col items-center gap-4 sm:flex-row">
       <div aria-hidden="true" className="size-44 shrink-0" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
+          <PieChart accessibilityLayer={false}>
             <Pie data={slices as DonutSlice[]} dataKey="total" nameKey="name" innerRadius="60%" outerRadius="100%" paddingAngle={slices.length > 1 ? 2 : 0} stroke="none" isAnimationActive={false}>
               {slices.map((s) => <Cell key={s.categoryId} fill={s.color} />)}
             </Pie>

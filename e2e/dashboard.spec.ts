@@ -55,6 +55,8 @@ test('charts render, expose a text table, and the page does not scroll sideways'
   await expect(page.getByRole('list', { name: 'سهم دسته‌ها از هزینه' }).getByRole('listitem')).toHaveCount(1);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
+  // the visual charts are aria-hidden, so they must not be keyboard stops either
+  await expect(page.locator('[aria-hidden="true"] svg[tabindex]')).toHaveCount(0);
 });
 
 test('delete + undo from history is reflected on the dashboard', async ({ page }) => {
@@ -64,6 +66,7 @@ test('delete + undo from history is reflected on the dashboard', async ({ page }
   await page.getByRole('button', { name: 'حذف موقت' }).click();
   await page.getByRole('button', { name: 'حذف کن' }).click();
   await page.getByRole('button', { name: 'برگردان' }).click(); // undo
+  await expect(page.getByRole('listitem').filter({ hasText: 'موقت' })).toHaveCount(1); // wait for the restore to land before navigating
   await page.goto('/');
   await expect(card(page, 'هزینه ماه')).toContainText('۴۰۰٬۰۰۰');
   await page.goto('/transactions');

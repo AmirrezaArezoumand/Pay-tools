@@ -23,7 +23,7 @@ export function RecentTransactions({ rows, categories, unit, calendar, today }: 
                 {t.date > today && <span className="ms-2 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">آینده</span>}
               </span>
             </span>
-            <Money rial={t.baseAmount} unit={unit} tone={t.type === 'income' ? 'income' : 'expense'} sign={false} />
+            <Money rial={t.type === 'income' ? t.baseAmount : -t.baseAmount} unit={unit} tone={t.type === 'income' ? 'income' : 'expense'} sign />
           </li>
         ))}
       </ul>

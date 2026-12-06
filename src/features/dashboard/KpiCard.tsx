@@ -13,7 +13,7 @@ function Change({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean }
     <span className={cn('inline-flex items-center gap-1 text-sm', good === null ? 'text-muted' : good ? 'text-income' : 'text-expense')}>
       {pct !== 0 && <Icon aria-hidden className="size-4" />}
       <span>{faDigits(Math.abs(pct))}٪</span>
-      <span className="sr-only">{pct === 0 ? 'بدون تغییر نسبت به ماه قبل' : up ? 'افزایش نسبت به ماه قبل' : 'کاهش نسبت به ماه قبل'}</span>
+      <span className="text-xs text-muted">{pct === 0 ? 'بدون تغییر' : up ? 'افزایش' : 'کاهش'} نسبت به کل ماه قبل</span>
     </span>
   );
 }

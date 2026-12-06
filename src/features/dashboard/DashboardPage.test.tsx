@@ -127,4 +127,37 @@ describe('DashboardPage', () => {
     expect(box).toHaveTextContent('بودجه‌ای تعریف نشده است');
     expect(within(box).getByRole('link', { name: /تعریف بودجه/ })).toHaveAttribute('href', '/budget');
   });
+  it('review: income and expense rows differ by sign, not only by colour', async () => {
+    const db = createTestDb();
+    await add(db, { type: 'income', amount: toman(900), date: '2026-12-01', reason: 'ورودی', categoryId: 'cat-salary' });
+    await add(db, { amount: toman(300), date: '2026-12-02', reason: 'خروجی' });
+    mount(db);
+    const list = await screen.findByRole('list', { name: 'آخرین تراکنش‌ها' });
+    expect(within(list).getByText('خروجی').closest('li')).toHaveTextContent('−۳۰۰');
+    expect(within(list).getByText('ورودی').closest('li')).toHaveTextContent('+۹۰۰');
+  });
+
+  it('review: the unit is stated on the page, and the month change says it is vs the whole previous month', async () => {
+    const db = createTestDb();
+    await add(db, { amount: toman(1000), date: '2026-11-10' });
+    await add(db, { amount: toman(500), date: '2026-12-02' });
+    mount(db);
+    await screen.findByRole('group', { name: 'هزینه ماه' });
+    expect(screen.getByText('مبالغ به تومان')).toBeInTheDocument();
+    expect(card('هزینه ماه')).toHaveTextContent('نسبت به کل ماه قبل');
+  });
+
+  it('review: a typed invalid date blanks the custom-range totals and the report link instead of keeping the old range', async () => {
+    const db = createTestDb();
+    await add(db, { amount: toman(400), date: '2026-12-03' });
+    mount(db);
+    const box = await screen.findByRole('group', { name: 'گزارش سریع' });
+    fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'range' } });
+    const from = within(box).getByLabelText('از تاریخ');
+    fireEvent.change(from, { target: { value: '۱۴۰۵/۱۳/۴۵' } });
+    fireEvent.blur(from);
+    expect(await within(box).findByText(/بازهٔ تاریخ معتبر نیست/)).toBeInTheDocument();
+    expect(box).not.toHaveTextContent('۴۰۰');
+    expect(within(box).queryByRole('link', { name: 'مشاهده گزارش' })).not.toBeInTheDocument();
+  });
 });
