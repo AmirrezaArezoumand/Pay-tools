@@ -8,7 +8,10 @@ import { faDigits, monthName } from '@/domain/periods';
 import { useToday } from '@/lib/today';
 import { useUiStore } from '@/stores/ui.store';
 import { KpiCard } from './KpiCard';
+import { BudgetPlaceholder } from './BudgetPlaceholder';
 import { ExpenseDonut } from './ExpenseDonut';
+import { QuickReport } from './QuickReport';
+import { RecentTransactions } from './RecentTransactions';
 import { Sparkline } from './Sparkline';
 import { StatStrip } from './StatStrip';
 import { TrendChart } from './TrendChart';
@@ -103,6 +106,14 @@ export function DashboardPage() {
             { label: 'میانگین ماهانهٔ هزینه', value: m(stats.avgExpense, 'expense') },
           ]}
         />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <RecentTransactions rows={model.recent} categories={categories!} unit={unit} calendar={cal} today={today} />
+        <div className="flex flex-col gap-4">
+          <QuickReport txs={txs!} calendar={cal} unit={unit} today={today} />
+          <BudgetPlaceholder />
+        </div>
       </div>
     </section>
   );

@@ -90,4 +90,41 @@ describe('DashboardPage', () => {
     await waitFor(() => expect(within(card('هزینه ماه')).queryByText('۱٬۰۰۰')).not.toBeInTheDocument());
     expect(card('هزینه ماه')).toHaveTextContent('۳۰۰');
   });
+  it('recent list shows 5 newest rows with a future badge and a link to the history page', async () => {
+    const db = createTestDb();
+    for (let d = 1; d <= 6; d++) await add(db, { amount: toman(d * 100), date: `2026-12-0${d}`, reason: `ردیف${d}` });
+    await add(db, { amount: toman(1), date: '2026-12-20', reason: 'آینده‌دار' });
+    mount(db);
+    const list = await screen.findByRole('list', { name: 'آخرین تراکنش‌ها' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(5);
+    expect(items[0]).toHaveTextContent('آینده‌دار');
+    expect(items[0]).toHaveTextContent('آینده');
+    expect(within(list).queryByText('ردیف1')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /همهٔ تراکنش‌ها/ })).toHaveAttribute('href', '/transactions');
+  });
+
+  it('quick report: month, year and custom range totals come from the same rows', async () => {
+    const db = createTestDb();
+    await add(db, { type: 'income', amount: toman(1000), date: '2026-12-02', categoryId: 'cat-salary' });
+    await add(db, { amount: toman(400), date: '2026-12-03' });
+    await add(db, { amount: toman(250), date: '2026-03-25' }); // Farvardin 1405 → this Jalali year
+    mount(db);
+    const box = await screen.findByRole('group', { name: 'گزارش سریع' });
+    expect(box).toHaveTextContent('۴۰۰'); // default: current month
+    expect(box).not.toHaveTextContent('۶۵۰');
+    fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'year' } });
+    expect(box).toHaveTextContent('۶۵۰');
+    expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/yearly');
+    expect(within(box).getByRole('button', { name: /خروجی PDF/ })).toBeDisabled();
+  });
+
+  it('budget placeholder points to the budget page', async () => {
+    const db = createTestDb();
+    await add(db, { amount: 1000, date: '2026-12-01' });
+    mount(db);
+    const box = await screen.findByRole('group', { name: 'بودجهٔ ماه' });
+    expect(box).toHaveTextContent('بودجه‌ای تعریف نشده است');
+    expect(within(box).getByRole('link', { name: /تعریف بودجه/ })).toHaveAttribute('href', '/budget');
+  });
 });
