@@ -1,4 +1,4 @@
-import { balance, byCategory, largest, monthlySeries, percentChange, summarize, yearStats, type TxLike } from './aggregate';
+import { balance, byCategory, largest, monthlySeries, percentChange, summarize, yearStats, type TxLike, dailySeries } from './aggregate';
 import { monthRange, monthsOfYear } from './periods';
 import type { TxType } from './types';
 
@@ -82,4 +82,34 @@ describe('percentChange', () => {
 describe('yearStats before the year starts', () => {
   it('monthsElapsed 0 → averages 0', () =>
     expect(yearStats(monthlySeries([], monthsOfYear('jalali', 1406)), 0)).toMatchObject({ avgIncome: 0, avgExpense: 0 }));
+});
+
+describe('dailySeries', () => {
+  const d = (type: 'income' | 'expense', baseAmount: number, date: string, deleted: 0 | 1 = 0) => ({ type, baseAmount, categoryId: 'c', date, deleted });
+  it('one row per day, empty days are zero, deleted rows ignored', () => {
+    const rows = dailySeries([d('income', 500, '2026-11-02'), d('expense', 200, '2026-11-02'), d('expense', 70, '2026-11-04'), d('expense', 9999, '2026-11-03', 1)], { start: '2026-11-01', end: '2026-11-05' });
+    expect(rows.map((r) => r.date)).toEqual(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05']);
+    expect(rows.map((r) => [r.income, r.expense])).toEqual([[0, 0], [500, 200], [0, 0], [0, 70], [0, 0]]);
+  });
+  it('ignores rows outside the range and sums to summarize()', () => {
+    const txs = [d('expense', 10, '2026-10-31'), d('expense', 20, '2026-11-01'), d('income', 30, '2026-11-30'), d('income', 40, '2026-12-01')];
+    const range = { start: '2026-11-01', end: '2026-11-30' };
+    const rows = dailySeries(txs, range);
+    expect(rows).toHaveLength(30);
+    expect(rows.reduce((s, r) => s + r.income, 0)).toBe(summarize(txs, range).income);
+    expect(rows.reduce((s, r) => s + r.expense, 0)).toBe(summarize(txs, range).expense);
+  });
+  it.each([
+    ['30 days across Feb→Mar 2025', { start: '2025-02-19', end: '2025-03-20' }, 30],
+    ['30 days across Feb→Mar 2026', { start: '2026-02-19', end: '2026-03-20' }, 30],
+    ['Gregorian Feb 2028', { start: '2028-02-01', end: '2028-02-29' }, 29],
+    ['DST-change week (never skips or repeats a day)', { start: '2026-03-20', end: '2026-03-30' }, 11],
+    ['single day', { start: '2026-11-22', end: '2026-11-22' }, 1],
+  ])('%s → %i rows, strictly increasing, no duplicates', (_n, range, n) => {
+    const rows = dailySeries([], range);
+    expect(rows).toHaveLength(n);
+    expect(new Set(rows.map((r) => r.date)).size).toBe(n);
+    expect(rows[0]!.date).toBe(range.start);
+    expect(rows[n - 1]!.date).toBe(range.end);
+  });
 });

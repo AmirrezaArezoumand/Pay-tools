@@ -19,6 +19,8 @@ export interface ReportModel {
   expenseByCategory: CategoryRow[];
   monthly: ReturnType<typeof monthlySeries> | null;
   stats: ReturnType<typeof yearStats> | null;
+  /** Live rows in the range dated after today — they are counted in `summary`, so the page says so. */
+  futureCount: number;
   largestIncome: Transaction | null;
   largestExpense: Transaction | null;
   transactions: Transaction[];
@@ -63,7 +65,9 @@ export function buildReportModel(input: ReportInput): ReportModel {
     const months = monthsOfYear(calendar, year);
     const today = todayISO(now);
     monthly = monthlySeries(txs, months);
-    stats = yearStats(monthly, months.filter((m) => m.start <= today).length);
+    const elapsed = months.filter((m) => m.start <= today).length;
+    // Months are a contiguous prefix, so slicing keeps indices valid; months that have not started never count.
+    stats = yearStats(monthly.slice(0, elapsed), elapsed);
   }
 
   const transactions = txs
@@ -82,6 +86,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
     expenseByCategory: withCategory('expense'),
     monthly,
     stats,
+    futureCount: transactions.filter((t) => t.date > todayISO(now)).length,
     largestIncome: largest(txs, 'income', r),
     largestExpense: largest(txs, 'expense', r),
     transactions,

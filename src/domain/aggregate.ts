@@ -45,6 +45,25 @@ export function monthlySeries(txs: readonly TxLike[], months: readonly DateRange
   return months.map((range) => ({ range, ...summarize(txs, range) }));
 }
 
+/** One row per calendar day of the range (empty days included), for the daily chart. Pure UTC arithmetic: no DST day is skipped or repeated. */
+export function dailySeries(txs: readonly TxLike[], range: DateRange): { date: ISODate; income: number; expense: number }[] {
+  const byDate = new Map<ISODate, { income: number[]; expense: number[] }>();
+  for (const t of live(txs, range)) {
+    const e = byDate.get(t.date) ?? { income: [], expense: [] };
+    e[t.type].push(t.baseAmount);
+    byDate.set(t.date, e);
+  }
+  const [y, m, d] = range.start.split('-').map(Number) as [number, number, number];
+  const end = Date.UTC(...(range.end.split('-').map(Number) as [number, number, number]).map((v, i) => (i === 1 ? v - 1 : v)) as [number, number, number]);
+  const rows: { date: ISODate; income: number; expense: number }[] = [];
+  for (let ms = Date.UTC(y, m - 1, d); ms <= end; ms += 86_400_000) {
+    const date = new Date(ms).toISOString().slice(0, 10);
+    const e = byDate.get(date);
+    rows.push({ date, income: e ? sumSafe(e.income) : 0, expense: e ? sumSafe(e.expense) : 0 });
+  }
+  return rows;
+}
+
 export function largest<T extends TxLike>(txs: readonly T[], type: TxType, range?: DateRange): T | null {
   let best: T | null = null;
   for (const t of live(txs, range)) if (t.type === type && (!best || t.baseAmount > best.baseAmount)) best = t;

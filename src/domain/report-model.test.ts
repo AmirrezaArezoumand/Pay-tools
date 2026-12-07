@@ -74,3 +74,31 @@ describe('year inference', () => {
     expect(buildReportModel({ ...base, calendar: 'gregorian', kind: 'month', range: monthRange('gregorian', 2026, 11), txs }).title)
       .toBe('گزارش مالی ماهانه — نوامبر ۲۰۲۶'));
 });
+
+describe('buildReportModel — future rows and year stats (phase 5)', () => {
+  const nowAzar = new Date(2026, 11, 5, 12, 0); // 14 Azar 1405
+  const yearTxs = [
+    t('a', { type: 'income', categoryId: 'sal', baseAmount: 900, date: '2026-04-10' }), // Farvardin (past)
+    t('b', { type: 'income', categoryId: 'sal', baseAmount: 5000, date: '2027-02-10' }), // Bahman (future)
+    t('c', { baseAmount: 300, date: '2026-12-20' }), // later this Azar → future
+    t('d', { baseAmount: 100, date: '2026-12-01' }),
+  ];
+  const input = { ...base, now: nowAzar, kind: 'year' as const, range: yearRange('jalali', 1405), txs: yearTxs };
+
+  it('futureCount counts live rows after today inside the range', () => {
+    expect(buildReportModel(input).futureCount).toBe(2);
+    expect(buildReportModel({ ...input, txs: [...yearTxs, t('x', { date: '2027-01-01', deleted: 1 })] }).futureCount).toBe(2);
+    expect(buildReportModel({ ...input, kind: 'month', range: monthRange('jalali', 1405, 9) }).futureCount).toBe(1);
+  });
+  it('year stats ignore months that have not started (income in Bahman does not lift the average or the maximum)', () => {
+    const { stats, monthly } = buildReportModel(input);
+    expect(monthly).toHaveLength(12);
+    expect(stats!.avgIncome).toBe(Math.round(900 / 9));
+    expect(stats!.maxIncomeIndex).toBe(0); // Farvardin, not Bahman (index 10)
+  });
+  it('a year that has not started has zero averages', () => {
+    const m = buildReportModel({ ...input, range: yearRange('jalali', 1406) });
+    expect(m.stats!.avgIncome).toBe(0);
+    expect(m.stats!.maxIncomeIndex).toBeNull();
+  });
+});
