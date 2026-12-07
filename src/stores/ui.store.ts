@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ISODate, Transaction } from '@/domain/types';
+import type { DateRange, ISODate, Transaction, TxType } from '@/domain/types';
 import { EMPTY_FILTER, type HistoryFilter } from '@/lib/history-filter';
 
 export type Theme = 'light' | 'dark' | 'system';
@@ -26,6 +26,8 @@ interface UiState {
   setHistoryPeriod: (p: HistoryPeriod) => void;
   setHistoryFilter: (patch: Partial<HistoryFilter>) => void;
   resetHistoryFilter: () => void;
+  /** Report drill-down: replaces every history filter with this category, type and period. */
+  openHistoryFor: (target: { categoryId: string; type: TxType; range: DateRange }) => void;
   setHistoryPage: (page: number) => void;
 }
 
@@ -49,6 +51,11 @@ export const useUiStore = create<UiState>()(
       setHistoryFilter: (patch) => set((s) => ({ historyFilter: { ...s.historyFilter, ...patch }, historyPage: 1 })),
       resetHistoryFilter: () => set({ historyFilter: EMPTY_FILTER, historyPage: 1, historyPeriod: EMPTY_PERIOD }),
       setHistoryPage: (historyPage) => set({ historyPage }),
+      openHistoryFor: ({ categoryId, type, range }) => set({
+        historyFilter: { ...EMPTY_FILTER, categoryId, type, range },
+        historyPeriod: { mode: 'custom', year: 0, month: 0, start: range.start, end: range.end },
+        historyPage: 1,
+      }),
     }),
     { name: 'paytools-ui', partialize: (s) => ({ theme: s.theme }) },
   ),
