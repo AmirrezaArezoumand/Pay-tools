@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { useUiStore } from '@/stores/ui.store';
+import { CategoryBreakdown, type CategoryTarget } from './CategoryBreakdown';
+import { ReportSummary } from './ReportSummary';
+import { ReportTransactions } from './ReportTransactions';
+import type { ReportData } from './useReportData';
+
+/** Everything the three report pages share. Page-specific controls, charts and stats come in as slots. */
+export function ReportBody({ data, controls, children }: { data: ReportData; controls: ReactNode; children?: ReactNode }) {
+  const { model, categories, calendar, unit, today, fellBack } = data;
+  const navigate = useNavigate();
+  const openHistoryFor = useUiStore((s) => s.openHistoryFor);
+  const drill = ({ categoryId, type }: CategoryTarget) => {
+    if (!model.range) return;
+    openHistoryFor({ categoryId, type, range: model.range });
+    navigate('/transactions');
+  };
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{model.title}</h1>
+        <Button variant="outline" size="sm" disabled>خروجی PDF (به‌زودی)</Button>
+      </div>
+      {fellBack && (
+        <p role="status" aria-label="پیام بازه" className="rounded-xl border border-border bg-card p-3 text-sm">
+          تاریخ آدرس معتبر نبود؛ بازهٔ جاری نمایش داده شد.
+        </p>
+      )}
+      {controls}
+      <ReportSummary model={model} />
+      {children}
+      <CategoryBreakdown model={model} onSelect={drill} />
+      <ReportTransactions transactions={model.transactions} categories={categories} unit={unit} calendar={calendar} today={today} />
+    </section>
+  );
+}
