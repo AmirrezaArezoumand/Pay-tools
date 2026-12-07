@@ -11,6 +11,12 @@ const pages: [string, string][] = [
   ['داشبورد', '/'],
 ];
 
+const REPORT_TITLES: Record<string, RegExp> = {
+  '/reports/monthly': /^گزارش مالی ماهانه — /,
+  '/reports/yearly': /^گزارش مالی سالانه — /,
+  '/reports/range': /^گزارش بازه — /,
+};
+
 /** On narrow screens the sidebar is a drawer behind a menu button. */
 async function openNav(page: Page) {
   const menu = page.getByRole('button', { name: 'باز کردن منو' });
@@ -25,7 +31,8 @@ test('rtl shell and navigation', async ({ page }) => {
     await openNav(page);
     await page.getByRole('navigation').getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(path.replace(/\//g, '\\/') + '$'));
-    await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
+    // The report pages have real titles (with the period); every other page is titled exactly like its menu entry.
+    await expect(page.getByRole('heading', { level: 1, name: REPORT_TITLES[path] ?? label })).toBeVisible();
   }
 });
 
