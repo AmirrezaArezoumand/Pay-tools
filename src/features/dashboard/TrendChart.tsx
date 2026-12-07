@@ -1,5 +1,4 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { DashboardModel } from '@/domain/dashboard-model';
 import { formatMoney } from '@/domain/money';
 import type { DisplayUnit } from '@/domain/types';
 
@@ -9,7 +8,9 @@ const EMPTY = 'داده‌ای برای این بازه وجود ندارد';
  * Income vs expense for the last months. The visual chart is aria-hidden: the screen-reader
  * (and test) view is the table below, which carries the exact figures.
  */
-export function TrendChart({ trend, unit }: { trend: DashboardModel['trend']; unit: DisplayUnit }) {
+export interface TrendRow { range: { start: string }; label: string; income: number; expense: number }
+
+export function TrendChart({ trend, unit, caption = 'روند درآمد و هزینه در ماه‌های اخیر' }: { trend: readonly TrendRow[]; unit: DisplayUnit; caption?: string }) {
   const hasData = trend.some((t) => t.income !== 0 || t.expense !== 0);
   if (!hasData) return <p className="py-8 text-center text-sm text-muted">{EMPTY}</p>;
   // Recharts always lays out left→right; reversing puts the oldest month on the right, as a Persian reader expects.
@@ -35,7 +36,7 @@ export function TrendChart({ trend, unit }: { trend: DashboardModel['trend']; un
         <span className="inline-flex items-center gap-1"><i className="inline-block size-2.5 rounded-sm bg-expense" />هزینه</span>
       </div>
       <table className="sr-only">
-        <caption>روند درآمد و هزینه در ماه‌های اخیر</caption>
+        <caption>{caption}</caption>
         <thead><tr><th scope="col">ماه</th><th scope="col">درآمد</th><th scope="col">هزینه</th></tr></thead>
         <tbody>
           {trend.map((t) => (
