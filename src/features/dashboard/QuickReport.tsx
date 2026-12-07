@@ -4,11 +4,11 @@ import { Money } from '@/components/common/Money';
 import { DatePicker } from '@/components/common/DatePicker';
 import { Select } from '@/components/ui/input';
 import { summarize } from '@/domain/aggregate';
+import { reportHref } from '@/domain/report-params';
 import { customRange, monthRange, yearMonthOf, yearRange } from '@/domain/periods';
 import type { Calendar, DisplayUnit, ISODate, Transaction } from '@/domain/types';
 
 type Mode = 'month' | 'year' | 'range';
-const LINK: Record<Mode, string> = { month: '/reports/monthly', year: '/reports/yearly', range: '/reports/range' };
 
 export function QuickReport({ txs, calendar, unit, today }: { txs: readonly Transaction[]; calendar: Calendar; unit: DisplayUnit; today: ISODate }) {
   const [mode, setMode] = useState<Mode>('month');
@@ -52,7 +52,7 @@ export function QuickReport({ txs, calendar, unit, today }: { txs: readonly Tran
         <p role="alert" className="text-sm text-expense">بازهٔ تاریخ معتبر نیست (تاریخ را درست وارد کنید و شروع را قبل از پایان بگذارید)</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {range && <Link to={LINK[mode]} className="text-sm text-primary hover:underline">مشاهده گزارش</Link>}
+        {range && <Link to={mode === 'range' ? reportHref('range', range) : reportHref(mode, today)} className="text-sm text-primary hover:underline">مشاهده گزارش</Link>}
         <button type="button" disabled className="text-sm text-muted disabled:cursor-not-allowed">خروجی PDF (به‌زودی)</button>
       </div>
     </section>

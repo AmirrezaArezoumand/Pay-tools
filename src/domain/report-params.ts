@@ -41,3 +41,12 @@ export function reportHref(kind: ReportParamKind, value: ISODate | DateRange): s
   if (kind === 'range') { const r = value as DateRange; return `${PATH.range}?from=${r.start}&to=${r.end}`; }
   return `${PATH[kind]}?d=${value as ISODate}`;
 }
+
+/** Number of calendar days in the range, both ends included (UTC arithmetic, DST-safe). */
+export function rangeDays(range: DateRange): number {
+  const ms = (d: ISODate) => { const [y, m, day] = d.split('-').map(Number) as [number, number, number]; return Date.UTC(y, m - 1, day); };
+  return Math.round((ms(range.end) - ms(range.start)) / 86_400_000) + 1;
+}
+
+/** Longest range that still gets a daily chart; longer ones are better read in the yearly report. */
+export const DAILY_CHART_MAX_DAYS = 62;

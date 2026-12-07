@@ -115,7 +115,7 @@ describe('DashboardPage', () => {
     expect(box).not.toHaveTextContent('۶۵۰');
     fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'year' } });
     expect(box).toHaveTextContent('۶۵۰');
-    expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/yearly');
+    expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/yearly?d=2026-12-05');
     expect(within(box).getByRole('button', { name: /خروجی PDF/ })).toBeDisabled();
   });
 
@@ -159,5 +159,19 @@ describe('DashboardPage', () => {
     expect(await within(box).findByText(/بازهٔ تاریخ معتبر نیست/)).toBeInTheDocument();
     expect(box).not.toHaveTextContent('۴۰۰');
     expect(within(box).queryByRole('link', { name: 'مشاهده گزارش' })).not.toBeInTheDocument();
+  });
+  it('quick report link carries the chosen period into the URL', async () => {
+    const db = createTestDb();
+    await add(db, { amount: toman(400), date: '2026-12-03' });
+    mount(db);
+    const box = await screen.findByRole('group', { name: 'گزارش سریع' });
+    expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/monthly?d=2026-12-05');
+    fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'year' } });
+    expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/yearly?d=2026-12-05');
+    fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'range' } });
+    const from = within(box).getByLabelText('از تاریخ');
+    fireEvent.change(from, { target: { value: '۱۴۰۵/۰۹/۰۱' } });
+    fireEvent.blur(from);
+    expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/range?from=2026-11-22&to=2026-12-05');
   });
 });
