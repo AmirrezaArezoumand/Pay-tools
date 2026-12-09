@@ -39,4 +39,12 @@ describe('reportHref', () => {
     expect(reportHref('year', '2026-12-05')).toBe('/reports/yearly?d=2026-12-05');
     expect(reportHref('range', { start: '2026-11-01', end: '2026-11-15' })).toBe('/reports/range?from=2026-11-01&to=2026-11-15');
   });
+
+  it('month/year ?d= names the period in the DISPLAY calendar, so the same URL means another range after a calendar switch (ruled, see ledger)', () => {
+    const q = new URLSearchParams('d=2026-11-22');
+    const jalali = parseReportParams('month', q, '2026-12-05', 'jalali').range;
+    const gregorian = parseReportParams('month', q, '2026-12-05', 'gregorian').range;
+    expect(jalali).toEqual({ start: '2026-11-22', end: '2026-12-21' }); // Azar 1405
+    expect(gregorian).toEqual({ start: '2026-11-01', end: '2026-11-30' }); // November 2026
+  });
 });

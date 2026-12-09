@@ -8,7 +8,11 @@ import { ReportTransactions } from './ReportTransactions';
 import type { ReportData } from './useReportData';
 
 /** Everything the three report pages share. Page-specific controls, charts and stats come in as slots. */
-export function ReportBody({ data, controls, children }: { data: ReportData; controls: ReactNode; children?: ReactNode }) {
+export function ReportBody({ data, controls, invalid, title, children }: {
+  data: ReportData; controls: ReactNode; children?: ReactNode;
+  /** When set, the controls stay mounted and this message replaces the numbers (a draft that is not a usable period). */
+  invalid?: ReactNode; title?: string;
+}) {
   const { model, categories, calendar, unit, today, fellBack } = data;
   const navigate = useNavigate();
   const openHistoryFor = useUiStore((s) => s.openHistoryFor);
@@ -20,7 +24,7 @@ export function ReportBody({ data, controls, children }: { data: ReportData; con
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{model.title}</h1>
+        <h1 className="text-2xl font-bold">{title ?? model.title}</h1>
         <Button variant="outline" size="sm" disabled>خروجی PDF (به‌زودی)</Button>
       </div>
       {fellBack && (
@@ -29,10 +33,14 @@ export function ReportBody({ data, controls, children }: { data: ReportData; con
         </p>
       )}
       {controls}
-      <ReportSummary model={model} />
-      {children}
-      <CategoryBreakdown model={model} onSelect={drill} />
-      <ReportTransactions transactions={model.transactions} categories={categories} unit={unit} calendar={calendar} today={today} />
+      {invalid ?? (
+        <>
+          <ReportSummary model={model} />
+          {children}
+          <CategoryBreakdown model={model} onSelect={drill} />
+          <ReportTransactions key={`${model.range?.start}_${model.range?.end}`} transactions={model.transactions} categories={categories} unit={unit} calendar={calendar} today={today} />
+        </>
+      )}
     </section>
   );
 }

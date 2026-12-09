@@ -13,8 +13,7 @@ export function RangeReportPage() {
   const data = useReportData('range');
   useEffect(() => { document.title = 'گزارش بازهٔ دلخواه — حسابداری شخصی'; }, []);
   if (!data || !data.model.range) return <p className="py-10 text-center text-muted">در حال بارگذاری…</p>;
-  // Keyed by the URL's range: a change from outside (back button, a link) restarts the draft from it.
-  return <RangeInner key={`${data.model.range.start}_${data.model.range.end}`} data={data} />;
+  return <RangeInner data={data} />;
 }
 
 function RangeInner({ data }: { data: ReportData }) {
@@ -25,29 +24,36 @@ function RangeInner({ data }: { data: ReportData }) {
   const [to, setTo] = useState<ISODate>(range.end);
   const [fromOk, setFromOk] = useState(true);
   const [toOk, setToOk] = useState(true);
-  const ordered = from <= to;
-  const usable = fromOk && toOk && ordered;
+  const [seen, setSeen] = useState(range);
+  const usable = fromOk && toOk && from <= to;
+
+  // A change that came from outside (back button, a link) restarts the draft from the URL; the pickers stay mounted.
+  if (seen.start !== range.start || seen.end !== range.end) {
+    setSeen(range);
+    setFrom(range.start);
+    setTo(range.end);
+  }
 
   // The URL only ever receives a complete, ordered range; anything else stays a draft.
-  const commit = (f: ISODate, t: ISODate) => { if (f <= t) setParams(new URLSearchParams(reportHref('range', { start: f, end: t }).split('?')[1])); };
+  // This watches the whole draft, so it also fires when the user retypes a value equal to the old one (the picker then skips onChange).
+  useEffect(() => {
+    if (usable && (from !== range.start || to !== range.end)) {
+      setParams(new URLSearchParams(reportHref('range', { start: from, end: to }).split('?')[1]));
+    }
+  }, [usable, from, to, range.start, range.end, setParams]);
+
   const controls = (
     <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
-      <DatePicker label="از تاریخ" value={from} calendar={calendar} onValidityChange={setFromOk} onChange={(v) => { setFrom(v); if (toOk) commit(v, to); }} />
-      <DatePicker label="تا تاریخ" value={to} calendar={calendar} onValidityChange={setToOk} onChange={(v) => { setTo(v); if (fromOk) commit(from, v); }} />
+      <DatePicker label="از تاریخ" value={from} calendar={calendar} onValidityChange={setFromOk} onChange={setFrom} />
+      <DatePicker label="تا تاریخ" value={to} calendar={calendar} onValidityChange={setToOk} onChange={setTo} />
     </div>
   );
-  if (!usable) {
-    return (
-      <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold">گزارش بازهٔ دلخواه</h1>
-        {controls}
-        <p role="alert" className="text-sm text-expense">بازهٔ تاریخ معتبر نیست (تاریخ را درست وارد کنید و شروع را قبل از پایان بگذارید)</p>
-      </section>
-    );
-  }
+  const invalid = usable ? undefined : (
+    <p role="alert" className="text-sm text-expense">بازهٔ تاریخ معتبر نیست (تاریخ را درست وارد کنید و شروع را قبل از پایان بگذارید)</p>
+  );
   const days = rangeDays(range);
   return (
-    <ReportBody data={data} controls={controls}>
+    <ReportBody data={data} controls={controls} invalid={invalid} title={usable ? undefined : 'گزارش بازهٔ دلخواه'}>
       <section aria-labelledby="daily-h" className="rounded-2xl border border-border bg-card p-4">
         <h2 id="daily-h" className="mb-3 text-base font-semibold">درآمد و هزینهٔ روزانه</h2>
         {days <= DAILY_CHART_MAX_DAYS ? (

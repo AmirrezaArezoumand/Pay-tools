@@ -114,4 +114,16 @@ describe('MonthlyReportPage', () => {
     expect(await screen.findByText('تازه')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'هزینه' })).toHaveTextContent('۷۰۰');
   });
+  it('goes back to page 1 of the transaction list when the month changes', async () => {
+    const db = createTestDb();
+    for (let i = 0; i < 60; i++) await add(db, { amount: toman(1), date: '2026-12-03', reason: `آذر ${i}` });
+    for (let i = 0; i < 60; i++) await add(db, { amount: toman(1), date: '2026-11-15', reason: `آبان ${i}` });
+    mount(db);
+    await screen.findByRole('heading', { level: 1, name: /آذر ۱۴۰۵/ });
+    fireEvent.click(screen.getByRole('button', { name: 'صفحه بعد' }));
+    expect(screen.getByText(/صفحه ۲ از ۲/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'ماه قبل' }));
+    await screen.findByRole('heading', { level: 1, name: /آبان ۱۴۰۵/ });
+    expect(screen.getByText(/صفحه ۱ از ۲/)).toBeInTheDocument();
+  });
 });

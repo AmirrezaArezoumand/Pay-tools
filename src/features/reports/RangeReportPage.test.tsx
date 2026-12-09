@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ToastProvider } from '@/components/ui/toast';
 import { DbProvider } from '@/data/hooks/db-context';
@@ -83,6 +83,46 @@ describe('RangeReportPage', () => {
     fireEvent.change(from, { target: { value: '۱۴۰۵/۰۹/۲۰' } }); // valid but after «to» (24 Aban)
     fireEvent.blur(from);
     expect(await screen.findByText(/شروع را قبل از پایان بگذارید/)).toBeInTheDocument();
+  });
+
+  it('keeps the typed text and flags the field instead of remounting it', async () => {
+    const db = createTestDb();
+    mount(db, '/reports/range?from=2026-11-10&to=2026-11-15');
+    const from = await screen.findByLabelText('از تاریخ');
+    fireEvent.change(from, { target: { value: '۱۴۰۵/۱۳/۴۵' } });
+    fireEvent.blur(from);
+    await screen.findByText(/تاریخ را درست وارد کنید/);
+    const again = screen.getByLabelText('از تاریخ');
+    expect(again).toBe(from);
+    expect(again).toHaveValue('۱۴۰۵/۱۳/۴۵');
+    expect(again).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('retyping the original value after a bad one still commits a later change', async () => {
+    const db = createTestDb();
+    mount(db, '/reports/range?from=2026-11-10&to=2026-11-15');
+    const to = await screen.findByLabelText('تا تاریخ');
+    fireEvent.change(to, { target: { value: 'abc' } });
+    fireEvent.blur(to);
+    await screen.findByText(/تاریخ را درست وارد کنید/);
+    const from = screen.getByLabelText('از تاریخ');
+    fireEvent.change(from, { target: { value: '۱۴۰۵/۰۸/۲۱' } }); // 2026-11-12
+    fireEvent.blur(from);
+    fireEvent.change(to, { target: { value: '۱۴۰۵/۰۸/۲۴' } }); // the original «to» again (2026-11-15)
+    fireEvent.blur(to);
+    await screen.findByRole('group', { name: 'هزینه' });
+    expect(loc()).toBe('/reports/range?from=2026-11-12&to=2026-11-15');
+  });
+
+  it('does not remount the pickers when a valid change is committed to the URL', async () => {
+    const db = createTestDb();
+    mount(db, '/reports/range?from=2026-11-10&to=2026-11-15');
+    const to = await screen.findByLabelText('تا تاریخ');
+    to.focus();
+    fireEvent.change(to, { target: { value: '۱۴۰۵/۰۹/۰۸' } });
+    fireEvent.blur(to);
+    await waitFor(() => expect(loc()).toBe('/reports/range?from=2026-11-10&to=2026-11-29'));
+    expect(screen.getByLabelText('تا تاریخ')).toBe(to);
   });
 
   it('a long range replaces the daily chart with a pointer to the yearly report', async () => {
