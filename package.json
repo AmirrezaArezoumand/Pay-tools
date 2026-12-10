@@ -17,6 +17,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",
     "@radix-ui/react-slot": "^1.5.0",
+    "@react-pdf/renderer": "^4.9.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
@@ -47,6 +48,7 @@
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "oxlint": "^1.94.0",
+    "pdfjs-dist": "^6.5.438",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
