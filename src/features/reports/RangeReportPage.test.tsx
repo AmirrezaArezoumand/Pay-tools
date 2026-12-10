@@ -150,4 +150,15 @@ describe('RangeReportPage', () => {
     expect(await screen.findByRole('status', { name: 'پیام بازه' })).toBeInTheDocument();
     expect(screen.getByLabelText('از تاریخ')).toHaveValue('۱۴۰۵/۰۹/۰۱');
   });
+
+  it('the PDF button is enabled for a good range and disabled while the draft is invalid', async () => {
+    const db = createTestDb();
+    mount(db, '/reports/range?from=2026-11-10&to=2026-11-15');
+    expect(await screen.findByRole('button', { name: 'خروجی PDF' })).toBeEnabled();
+    const from = screen.getByLabelText('از تاریخ');
+    fireEvent.change(from, { target: { value: 'abc' } });
+    fireEvent.blur(from);
+    await screen.findByText(/تاریخ را درست وارد کنید/);
+    expect(screen.getByRole('button', { name: 'خروجی PDF' })).toBeDisabled();
+  });
 });

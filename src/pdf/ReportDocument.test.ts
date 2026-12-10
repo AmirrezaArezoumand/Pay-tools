@@ -18,7 +18,7 @@ const cats: Category[] = [
 const base = { categories: cats, calendar: 'jalali' as const, unit: 'toman' as const, now: new Date(2026, 11, 5, 12) };
 const FONTS = resolve('public/fonts/pdf');
 const render = async (model: ReturnType<typeof buildReportModel>) => {
-  const blob = await renderReportPdf(model, new Date(2026, 11, 5, 15, 30), FONTS);
+  const { blob } = await renderReportPdf(model, new Date(2026, 11, 5, 15, 30), FONTS);
   return pdfPages(new Uint8Array(await blob.arrayBuffer()));
 };
 const month = (txs: Transaction[]) => buildReportModel({ ...base, kind: 'month', range: monthRange('jalali', 1405, 9), txs });

@@ -114,7 +114,7 @@ export function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <RecentTransactions rows={model.recent} categories={categories!} unit={unit} calendar={cal} today={today} />
         <div className="flex flex-col gap-4">
-          <QuickReport txs={txs!} calendar={cal} unit={unit} today={today} />
+          <QuickReport txs={txs!} categories={categories!} calendar={cal} unit={unit} today={today} />
           <BudgetPlaceholder />
         </div>
       </div>

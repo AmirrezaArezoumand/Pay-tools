@@ -116,7 +116,31 @@ describe('DashboardPage', () => {
     fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'year' } });
     expect(box).toHaveTextContent('۶۵۰');
     expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/yearly?d=2026-12-05');
-    expect(within(box).getByRole('button', { name: /خروجی PDF/ })).toBeDisabled();
+    expect(within(box).getByRole('button', { name: 'خروجی PDF' })).toBeEnabled();
+  });
+
+  it('quick report «همه» sums every live row and offers a PDF but no page link', async () => {
+    const db = createTestDb();
+    await add(db, { amount: toman(400), date: '2026-12-03' });
+    await add(db, { amount: toman(250), date: '2020-03-25' });
+    mount(db);
+    const box = await screen.findByRole('group', { name: 'گزارش سریع' });
+    fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'all' } });
+    expect(box).toHaveTextContent('۶۵۰');
+    expect(within(box).queryByRole('link', { name: 'مشاهده گزارش' })).not.toBeInTheDocument();
+    expect(within(box).getByRole('button', { name: 'خروجی PDF' })).toBeEnabled();
+  });
+
+  it('quick report: an invalid custom range disables the PDF', async () => {
+    const db = createTestDb();
+    await add(db, { amount: toman(400), date: '2026-12-03' });
+    mount(db);
+    const box = await screen.findByRole('group', { name: 'گزارش سریع' });
+    fireEvent.change(within(box).getByLabelText('بازه'), { target: { value: 'range' } });
+    const from = within(box).getByLabelText('از تاریخ');
+    fireEvent.change(from, { target: { value: '۱۴۰۵/۱۳/۴۵' } });
+    fireEvent.blur(from);
+    expect(within(box).getByRole('button', { name: 'خروجی PDF' })).toBeDisabled();
   });
 
   it('budget placeholder points to the budget page', async () => {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '@/components/ui/button';
 import { useUiStore } from '@/stores/ui.store';
+import { PdfButton } from './PdfButton';
 import { CategoryBreakdown, type CategoryTarget } from './CategoryBreakdown';
 import { ReportSummary } from './ReportSummary';
 import { ReportTransactions } from './ReportTransactions';
@@ -25,7 +25,10 @@ export function ReportBody({ data, controls, invalid, title, children }: {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{title ?? model.title}</h1>
-        <Button variant="outline" size="sm" disabled>خروجی PDF (به‌زودی)</Button>
+        <PdfButton
+          disabled={invalid !== undefined}
+          source={model.range ? { kind: model.kind, range: model.range, txs: data.allTransactions, categories, calendar, unit } : null}
+        />
       </div>
       {fellBack && (
         <p role="status" aria-label="پیام بازه" className="rounded-xl border border-border bg-card p-3 text-sm">
