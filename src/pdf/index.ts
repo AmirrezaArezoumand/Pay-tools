@@ -1,10 +1,12 @@
-import { Document, Page, Text, pdf } from '@react-pdf/renderer';
-import { createElement } from 'react';
+import { pdf } from '@react-pdf/renderer';
+import type { ReportModel } from '@/domain/report-model';
 import { registerFonts } from './fonts';
+import { buildPdfView } from './prepare';
+import { ReportDocument } from './ReportDocument';
 
-/** Smoke document for Task 6.1; replaced by ReportDocument in 6.3. */
-export async function renderSmoke(fontBase: string, text: string): Promise<Blob> {
+/** The only entry point of the lazily loaded PDF chunk. `fontBase` is the URL prefix (or, in tests, directory) of the TTF files. */
+export async function renderReportPdf(model: ReportModel, generatedAt: Date, fontBase: string): Promise<Blob> {
   registerFonts(fontBase);
-  const doc = createElement(Document, null, createElement(Page, { size: 'A4', style: { fontFamily: 'Vazirmatn' } }, createElement(Text, null, text)));
-  return pdf(doc).toBlob();
+  const view = buildPdfView(model, generatedAt);
+  return pdf(ReportDocument({ view })).toBlob();
 }
