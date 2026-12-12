@@ -24,9 +24,8 @@ function download(blob: Blob, fileName: string) {
   a.download = fileName;
   document.body.appendChild(a);
   a.click();
-  a.remove();
-  // Give the browser a moment to start the download before the URL goes away.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Keep the link and the URL alive for a moment so the browser starts the download under this file name.
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
 }
 
 export function PdfButton({ source, disabled = false }: { source: PdfSource | null; disabled?: boolean }) {

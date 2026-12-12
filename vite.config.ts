@@ -6,15 +6,19 @@ import { fileURLToPath, URL } from 'node:url';
 /**
  * Strict Content-Security-Policy, injected only into production builds
  * (Vite's dev server relies on inline scripts for HMR).
- * connect-src 'self' guarantees at the browser level that no data leaves the app.
+ * connect-src guarantees at the browser level that no data leaves the app.
+ *
+ * The PDF engine (react-pdf → yoga layout) ships its WebAssembly inline as a data: URL, so two narrow allowances exist:
+ * 'wasm-unsafe-eval' lets the browser compile WebAssembly (it does NOT allow eval()/new Function of JavaScript), and
+ * connect-src data: lets that module be read back (a data: URL is inline text, never a network request).
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'", // Recharts sets inline styles
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' data:",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

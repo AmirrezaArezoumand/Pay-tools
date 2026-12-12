@@ -121,14 +121,18 @@ function Overview({ view }: { view: PdfView }) {
   );
 }
 
-function Transactions({ view, repeatHeader }: { view: PdfView; repeatHeader: boolean }) {
+/** Rows per table page. react-pdf's layout cost grows faster than linearly with the children of one page (1000 rows in one flow took ~10 s,
+ * 300 rows 1.5 s), so long tables are cut into pages of their own; each page repeats the header by construction. Rows are one line high (22 pt). */
+const ROWS_PER_PAGE = 30;
+
+function Transactions({ view, rows, first }: { view: PdfView; rows: PdfView['rows']; first: boolean }) {
   return (
     <>
-      <Text style={s.h2} minPresenceAhead={50}>فهرست تراکنش‌ها ({view.rows[view.rows.length - 1]!.n} مورد)</Text>
-      <View style={[s.row, s.head]} wrap={false} fixed={repeatHeader}>
+      {first && <Text style={s.h2} minPresenceAhead={50}>فهرست تراکنش‌ها ({view.rows[view.rows.length - 1]!.n} مورد)</Text>}
+      <View style={[s.row, s.head]} wrap={false}>
         {['#', 'تاریخ', 'نوع', 'دلیل', 'دسته', 'مبلغ'].map((h, i) => <Text key={h} style={[s.cell, { flex: cols[i]! }]}>{h}</Text>)}
       </View>
-      {view.rows.map((r, i) => (
+      {rows.map((r, i) => (
         <View key={i} style={s.row} wrap={false}>
           <Text style={[s.cell, { flex: cols[0]!, color: C.muted }]}>{r.n}</Text>
           <Text style={[s.cell, { flex: cols[1]! }]}>{r.date}</Text>
@@ -155,13 +159,18 @@ export function ReportDocument({ view }: { view: PdfView }) {
   // Short report: one flow. Long report: the overview first, then the table on its own page(s), where a repeated (fixed) header always starts at the top.
   if (fitsOnOnePage(view)) {
     return (
-      <Document {...meta}><Page size="A4" style={s.page}><Head view={view} /><Overview view={view} /><Transactions view={view} repeatHeader={false} /><Footer /></Page></Document>
+      <Document {...meta}><Page size="A4" style={s.page}><Head view={view} /><Overview view={view} /><Transactions view={view} rows={view.rows} first /><Footer /></Page></Document>
     );
   }
   return (
     <Document {...meta}>
       <Page size="A4" style={s.page}><Head view={view} /><Overview view={view} /><Footer /></Page>
-      <Page size="A4" style={s.page}><Transactions view={view} repeatHeader /><Footer /></Page>
+      {Array.from({ length: Math.ceil(view.rows.length / ROWS_PER_PAGE) }, (_, p) => (
+        <Page key={p} size="A4" style={s.page}>
+          <Transactions view={view} rows={view.rows.slice(p * ROWS_PER_PAGE, (p + 1) * ROWS_PER_PAGE)} first={p === 0} />
+          <Footer />
+        </Page>
+      ))}
     </Document>
   );
 }
