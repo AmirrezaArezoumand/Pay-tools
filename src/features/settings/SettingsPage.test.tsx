@@ -1,16 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { ToastProvider } from '@/components/ui/toast';
-import { DbProvider } from '@/data/hooks/db-context';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { getSettings } from '@/data/repos/settings.repo';
 import { createTestDb } from '@/data/test-utils';
 import { useUiStore } from '@/stores/ui.store';
-import { SettingsPage } from './SettingsPage';
-
-export type Db = ReturnType<typeof createTestDb>;
-export function mount(db: Db) {
-  return render(<MemoryRouter><DbProvider db={db}><ToastProvider><SettingsPage /></ToastProvider></DbProvider></MemoryRouter>);
-}
+import { mount } from './test-utils';
 
 describe('SettingsPage — appearance, calendar and unit', () => {
   beforeEach(() => useUiStore.setState({ theme: 'system' }));

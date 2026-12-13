@@ -6,6 +6,7 @@ import { useSettings } from '@/data/hooks/queries';
 import { toDataError } from '@/data/errors';
 import { setSetting } from '@/data/repos/settings.repo';
 import type { Calendar, DisplayUnit, Settings } from '@/domain/types';
+import { InitialBalanceField } from './InitialBalanceField';
 import { useUiStore, type Theme } from '@/stores/ui.store';
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -48,6 +49,7 @@ export function SettingsPage() {
         <RadioGroup<DisplayUnit> label="واحد نمایش مبلغ" value={settings.displayUnit} onChange={(v) => void save('displayUnit', v)}
           options={[{ value: 'toman', label: 'تومان' }, { value: 'rial', label: 'ریال' }]} />
       </Section>
+      <InitialBalanceField />
     </div>
   );
 }
