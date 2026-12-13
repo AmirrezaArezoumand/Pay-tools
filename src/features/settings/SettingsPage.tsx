@@ -6,6 +6,7 @@ import { useSettings } from '@/data/hooks/queries';
 import { toDataError } from '@/data/errors';
 import { setSetting } from '@/data/repos/settings.repo';
 import type { Calendar, DisplayUnit, Settings } from '@/domain/types';
+import { CurrencyManager } from './CurrencyManager';
 import { InitialBalanceField } from './InitialBalanceField';
 import { useUiStore, type Theme } from '@/stores/ui.store';
 
@@ -50,6 +51,7 @@ export function SettingsPage() {
           options={[{ value: 'toman', label: 'تومان' }, { value: 'rial', label: 'ریال' }]} />
       </Section>
       <InitialBalanceField />
+      <CurrencyManager />
     </div>
   );
 }
