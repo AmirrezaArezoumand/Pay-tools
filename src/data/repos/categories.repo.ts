@@ -81,3 +81,29 @@ export function listCategories(db: PayToolsDB, opts: { type?: TxType; includeArc
       .sort((a, b) => a.order - b.order);
   });
 }
+
+/** Swaps the order of a category with its visible neighbour (same type, not archived). No-op at either end. */
+export function moveCategory(db: PayToolsDB, id: string, dir: 'up' | 'down'): Promise<void> {
+  return withDataErrors(() =>
+    db.transaction('rw', db.categories, async () => {
+      const cur = await db.categories.get(id);
+      if (!cur || cur.deleted === 1) throw new DataError('not-found');
+      const list = (await db.categories.where('type').equals(cur.type).toArray())
+        .filter((c) => c.deleted === 0 && c.archived === 0)
+        .sort((a, b) => a.order - b.order);
+      const i = list.findIndex((c) => c.id === id);
+      const other = list[dir === 'up' ? i - 1 : i + 1];
+      if (i < 0 || !other) return;
+      const now = nowISO();
+      await db.categories.bulkPut([
+        { ...cur, order: other.order, updatedAt: now, rev: cur.rev + 1 },
+        { ...other, order: cur.order, updatedAt: now, rev: other.rev + 1 },
+      ]);
+    }),
+  );
+}
+
+/** True when any transaction (even a deleted one) uses the category — then removing it archives instead. */
+export function categoryInUse(db: PayToolsDB, id: string): Promise<boolean> {
+  return withDataErrors(async () => (await db.transactions.where('categoryId').equals(id).count()) > 0);
+}
