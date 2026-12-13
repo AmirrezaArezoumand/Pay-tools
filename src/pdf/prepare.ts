@@ -9,7 +9,7 @@ import { formatShare } from '@/lib/format-share';
  */
 export interface PdfCategoryRow { name: string; color: string; amount: string; share: string; count: string; bar: number }
 export interface PdfRow { n: string; date: string; typeLabel: string; reason: string; category: string; amount: string; tone: 'income' | 'expense'; future: boolean }
-export interface PdfMonth { label: string; income: string; expense: string; net: string; started: boolean; incomeBar: number; expenseBar: number }
+export interface PdfMonth { label: string; income: string; expense: string; net: string; started: boolean; hasData: boolean; incomeBar: number; expenseBar: number }
 export interface PdfView {
   fileName: string;
   title: string;
@@ -84,6 +84,7 @@ export function buildPdfView(model: ReportModel, generatedAt: Date): PdfView {
       label: monthName(calendar, yearMonthOf(r.range.start, calendar).month),
       income: money(r.income), expense: money(r.expense), net: money(r.net, true),
       started: r.range.start <= today,
+      hasData: r.incomeCount + r.expenseCount > 0,
       incomeBar: mi > 0 ? Math.round((r.income / mi) * 100) : 0,
       expenseBar: me > 0 ? Math.round((r.expense / me) * 100) : 0,
     }));
@@ -95,10 +96,10 @@ export function buildPdfView(model: ReportModel, generatedAt: Date): PdfView {
       statLines.push(
         `بیشترین درآمد: ${at(st.maxIncomeIndex, 'income')}`,
         `بیشترین هزینه: ${at(st.maxExpenseIndex, 'expense')}`,
-        `میانگین ماهانهٔ درآمد: ${money(st.avgIncome)}`,
-        `میانگین ماهانهٔ هزینه: ${money(st.avgExpense)}`,
-        `میانگین‌ها بر پایهٔ ${faDigits(elapsed)} ماهِ آغازشده (شامل ماه جاری)`,
+        `میانگین ماهانهٔ درآمد: ${elapsed > 0 ? money(st.avgIncome) : '—'}`,
+        `میانگین ماهانهٔ هزینه: ${elapsed > 0 ? money(st.avgExpense) : '—'}`,
       );
+      if (elapsed > 0) statLines.push(`میانگین‌ها بر پایهٔ ${faDigits(elapsed)} ماهِ آغازشده (شامل ماه جاری)`);
     }
   }
 
@@ -137,4 +138,38 @@ export function buildPdfView(model: ReportModel, generatedAt: Date): PdfView {
     rows,
     empty: model.transactions.length === 0,
   };
+}
+
+// --- pagination of the transactions table -------------------------------------------------
+// Estimated heights in points. Rows wrap when the reason/category is long, so a fixed rows-per-page count would overflow a page
+// (and the overflow would land on a page without the table header). Deliberately a little pessimistic.
+const PAGE_BUDGET = 680;
+const FIRST_PAGE_TITLE = 30;
+const HEAD_ROW = 22;
+const REASON_CHARS = 40;
+const CATEGORY_CHARS = 17;
+
+/** Estimated height of one table row. */
+export function rowHeight(r: PdfRow): number {
+  const lines = Math.max(1, Math.ceil((r.reason.length + (r.future ? 8 : 0)) / REASON_CHARS), Math.ceil(r.category.length / CATEGORY_CHARS));
+  return 7 + 15 * lines;
+}
+
+/** Cuts the rows into table pages by estimated height; every page has room for the repeated header, the first one also for the section title. */
+export function chunkRows(rows: PdfRow[]): PdfRow[][] {
+  const pages: PdfRow[][] = [];
+  let cur: PdfRow[] = [];
+  let used = HEAD_ROW + FIRST_PAGE_TITLE;
+  for (const r of rows) {
+    const h = rowHeight(r);
+    if (cur.length > 0 && used + h > PAGE_BUDGET) {
+      pages.push(cur);
+      cur = [];
+      used = HEAD_ROW;
+    }
+    cur.push(r);
+    used += h;
+  }
+  if (cur.length > 0) pages.push(cur);
+  return pages;
 }

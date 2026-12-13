@@ -1,7 +1,7 @@
 import { buildReportModel } from '@/domain/report-model';
 import { monthRange, yearRange, dayRange, customRange } from '@/domain/periods';
 import type { Category, Transaction } from '@/domain/types';
-import { buildPdfView, cleanText, pdfFileName } from './prepare';
+import { buildPdfView, chunkRows, cleanText, pdfFileName, type PdfRow } from './prepare';
 
 const sync = { createdAt: '2026-11-29T10:00:00.000Z', updatedAt: '2026-11-29T10:00:00.000Z', rev: 1, deleted: 0 as const };
 const t = (id: string, over: Partial<Transaction> = {}): Transaction => ({
@@ -92,5 +92,43 @@ describe('buildPdfView', () => {
     expect(v.months![9]!.started).toBe(false); // Dey 1405 has not begun on 14 Azar
     expect(v.months![8]).toMatchObject({ label: 'آذر', income: '۵٬۰۰۰٬۰۰۰', started: true });
     expect(v.statLines.join(' ')).toContain('میانگین ماهانهٔ درآمد');
+  });
+
+  it('yearly view keeps the figures of a month that has not started but holds a future row', () => {
+    const m = buildReportModel({ ...input, kind: 'year', range: yearRange('jalali', 1405), txs: [
+      t('f1', { type: 'income', categoryId: 'sal', baseAmount: 70_000_000, date: '2027-01-02' }),
+    ] });
+    const dey = buildPdfView(m, now).months![9]!;
+    expect(dey).toMatchObject({ label: 'دی', started: false, hasData: true, income: '۷٬۰۰۰٬۰۰۰' });
+    expect(buildPdfView(m, now).months![10]!.hasData).toBe(false);
+  });
+
+  it('yearly view of a year that has not begun shows dashes, not zero averages over zero months', () => {
+    const m = buildReportModel({ ...input, now: new Date(2026, 0, 10, 12), kind: 'year', range: yearRange('jalali', 1405), txs: [] });
+    const v = buildPdfView(m, new Date(2026, 0, 10, 12));
+    const lines = v.statLines.join(' | ');
+    expect(lines).toContain('—');
+    expect(lines).not.toContain('ماهِ آغازشده');
+  });
+});
+
+describe('chunkRows', () => {
+  const row = (reason: string, category = 'خوراک'): PdfRow => ({ n: '۱', date: 'd', typeLabel: 'هزینه', reason, category, amount: '۱', tone: 'expense', future: false });
+  it('fills a page with single-line rows and starts the next one after it', () => {
+    const pages = chunkRows(Array.from({ length: 100 }, () => row('نان')));
+    expect(pages.length).toBeGreaterThan(2);
+    expect(pages.flat()).toHaveLength(100);
+    expect(pages[1]!.length).toBeGreaterThanOrEqual(25);
+  });
+  it('puts fewer rows on a page when reasons wrap', () => {
+    const short = chunkRows(Array.from({ length: 60 }, () => row('نان')))[1]!.length;
+    const wrapped = chunkRows(Array.from({ length: 60 }, () => row('یک توضیح بسیار طولانی '.repeat(8))))[1]!.length;
+    expect(wrapped).toBeLessThan(short / 2);
+  });
+  it('a single row is never split away and the first page leaves room for the section title', () => {
+    expect(chunkRows([row('x')])).toHaveLength(1);
+    expect(chunkRows([])).toEqual([]);
+    const [first, second] = chunkRows(Array.from({ length: 100 }, () => row('نان')));
+    expect(first!.length).toBeLessThan(second!.length);
   });
 });

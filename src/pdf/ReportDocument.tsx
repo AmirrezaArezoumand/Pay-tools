@@ -1,25 +1,25 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import type { PdfCategoryRow, PdfView } from './prepare';
+import { chunkRows, rowHeight, type PdfCategoryRow, type PdfView } from './prepare';
 
 const C = { text: '#0f172a', muted: '#64748b', line: '#e2e8f0', head: '#f1f5f9', primary: '#1d4ed8', income: '#15803d', expense: '#dc2626' } as const;
 const s = StyleSheet.create({
   mini: { height: 5, backgroundColor: '#f1f5f9', borderRadius: 3, marginVertical: 1 },
   page: { fontFamily: 'Vazirmatn', fontSize: 9.5, padding: 36, paddingBottom: 54, color: C.text },
   header: { borderBottom: `2 solid ${C.primary}`, paddingBottom: 8, marginBottom: 12 },
-  h1: { fontSize: 17, fontWeight: 700, textAlign: 'right' },
-  meta: { fontSize: 8.5, color: C.muted, textAlign: 'right', marginTop: 3 },
+  h1: { direction: 'rtl', fontSize: 17, fontWeight: 700, textAlign: 'right' },
+  meta: { direction: 'rtl', fontSize: 8.5, color: C.muted, textAlign: 'right', marginTop: 3 },
   cards: { flexDirection: 'row-reverse', gap: 8, marginBottom: 6 },
   card: { flex: 1, border: `1 solid ${C.line}`, borderRadius: 8, padding: 8 },
-  cardLabel: { textAlign: 'right', color: C.muted, fontSize: 8.5 },
-  cardValue: { textAlign: 'right', fontSize: 13, fontWeight: 700, marginTop: 2 },
-  note: { textAlign: 'right', fontSize: 8.5, color: C.muted, marginBottom: 6 },
-  h2: { fontSize: 11.5, fontWeight: 700, textAlign: 'right', marginTop: 12, marginBottom: 5 },
+  cardLabel: { direction: 'rtl', textAlign: 'right', color: C.muted, fontSize: 8.5 },
+  cardValue: { direction: 'rtl', textAlign: 'right', fontSize: 13, fontWeight: 700, marginTop: 2 },
+  note: { direction: 'rtl', textAlign: 'right', fontSize: 8.5, color: C.muted, marginBottom: 6 },
+  h2: { direction: 'rtl', fontSize: 11.5, fontWeight: 700, textAlign: 'right', marginTop: 12, marginBottom: 5 },
   row: { flexDirection: 'row-reverse', alignItems: 'center', borderBottom: `1 solid ${C.line}`, paddingVertical: 3.5 },
   head: { backgroundColor: C.head, fontWeight: 700 },
-  cell: { textAlign: 'right', paddingHorizontal: 4 },
+  cell: { direction: 'rtl', textAlign: 'right', paddingHorizontal: 4 },
   track: { flex: 2, height: 6, backgroundColor: C.head, borderRadius: 3, marginHorizontal: 4 },
-  empty: { textAlign: 'center', color: C.muted, marginVertical: 24, fontSize: 11 },
-  footer: { position: 'absolute', bottom: 22, left: 0, right: 0, textAlign: 'center', fontSize: 8.5, color: C.muted },
+  empty: { direction: 'rtl', textAlign: 'center', color: C.muted, marginVertical: 24, fontSize: 11 },
+  footer: { direction: 'rtl', position: 'absolute', bottom: 22, left: 0, right: 0, textAlign: 'center', fontSize: 8.5, color: C.muted },
 });
 const toneColor = { income: C.income, expense: C.expense, net: C.primary } as const;
 
@@ -60,7 +60,7 @@ function fitsOnOnePage(v: PdfView): boolean {
   if (v.empty) return h + H.empty < A4_USABLE;
   if (v.months) h += H.section + H.monthRow * 13 + H.stat * v.statLines.length;
   for (const c of [v.income.rows, v.expense.rows]) if (c.length) h += H.section + H.catRow * c.length;
-  return h + H.listHead + H.row * v.rows.length < A4_USABLE;
+  return h + H.listHead + v.rows.reduce((a, r) => a + rowHeight(r), 0) < A4_USABLE;
 }
 
 function Head({ view }: { view: PdfView }) {
@@ -97,7 +97,7 @@ function Overview({ view }: { view: PdfView }) {
           {view.months.map((m) => (
             <View key={m.label} style={s.row} wrap={false}>
               <Text style={[s.cell, { flex: 1.4 }]}>{m.label}</Text>
-              {m.started ? (
+              {m.started || m.hasData ? (
                 <>
                   <Text style={[s.cell, { flex: 2, color: C.income }]}>{m.income}</Text>
                   <Text style={[s.cell, { flex: 2, color: C.expense }]}>{m.expense}</Text>
@@ -120,10 +120,6 @@ function Overview({ view }: { view: PdfView }) {
     </>
   );
 }
-
-/** Rows per table page. react-pdf's layout cost grows faster than linearly with the children of one page (1000 rows in one flow took ~10 s,
- * 300 rows 1.5 s), so long tables are cut into pages of their own; each page repeats the header by construction. Rows are one line high (22 pt). */
-const ROWS_PER_PAGE = 30;
 
 function Transactions({ view, rows, first }: { view: PdfView; rows: PdfView['rows']; first: boolean }) {
   return (
@@ -165,9 +161,9 @@ export function ReportDocument({ view }: { view: PdfView }) {
   return (
     <Document {...meta}>
       <Page size="A4" style={s.page}><Head view={view} /><Overview view={view} /><Footer /></Page>
-      {Array.from({ length: Math.ceil(view.rows.length / ROWS_PER_PAGE) }, (_, p) => (
+      {chunkRows(view.rows).map((chunk, p) => (
         <Page key={p} size="A4" style={s.page}>
-          <Transactions view={view} rows={view.rows.slice(p * ROWS_PER_PAGE, (p + 1) * ROWS_PER_PAGE)} first={p === 0} />
+          <Transactions view={view} rows={chunk} first={p === 0} />
           <Footer />
         </Page>
       ))}

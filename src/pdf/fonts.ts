@@ -14,7 +14,8 @@ export function registerFonts(base: string): void {
       { src: `${dir}Vazirmatn-FD-Bold.ttf`, fontWeight: 700 },
     ],
   });
-  // Persian words must never be hyphenated.
-  Font.registerHyphenationCallback((w) => [w]);
+  // Words are never hyphenated, but a word longer than a table cell could be (a pasted token, a URL) would run out of it:
+  // those are cut into pieces so the line breaker can wrap them.
+  Font.registerHyphenationCallback((w) => (w.length > 32 ? (w.match(/.{1,16}/gu) ?? [w]) : [w]));
   registered = base;
 }
