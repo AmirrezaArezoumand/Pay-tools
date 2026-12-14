@@ -6,6 +6,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { RangeReportPage } from '@/features/reports/RangeReportPage';
 import { YearlyReportPage } from '@/features/reports/YearlyReportPage';
 import { MonthlyReportPage } from '@/features/reports/MonthlyReportPage';
+import { BudgetPage } from '@/features/budget/BudgetPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { HistoryPage } from '@/features/transactions/HistoryPage';
 
@@ -16,7 +17,7 @@ export const router = createBrowserRouter([
     children: [
       ...NAV_ITEMS.map(({ path, label }) => ({
         path,
-        element: path === '/' ? <DashboardPage /> : path === '/transactions' ? <HistoryPage /> : path === '/reports/monthly' ? <MonthlyReportPage /> : path === '/reports/yearly' ? <YearlyReportPage /> : path === '/reports/range' ? <RangeReportPage /> : path === '/settings' ? <SettingsPage /> : <PlaceholderPage title={label} />,
+        element: path === '/' ? <DashboardPage /> : path === '/transactions' ? <HistoryPage /> : path === '/reports/monthly' ? <MonthlyReportPage /> : path === '/reports/yearly' ? <YearlyReportPage /> : path === '/reports/range' ? <RangeReportPage /> : path === '/settings' ? <SettingsPage /> : path === '/budget' ? <BudgetPage /> : <PlaceholderPage title={label} />,
       })),
       { path: '*', element: <PlaceholderPage title="صفحه پیدا نشد" /> },
     ],
