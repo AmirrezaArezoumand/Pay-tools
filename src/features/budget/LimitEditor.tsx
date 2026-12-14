@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
@@ -16,6 +17,7 @@ export function LimitEditor({ label, limit, unit, save }: {
   const [text, setText] = useState(limit === null ? '' : amountToText(limit, decimals));
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const toast = useToast();
 
   useEffect(() => { setText(limit === null ? '' : amountToText(limit, decimals)); setError(undefined); }, [limit, decimals]);
@@ -44,7 +46,10 @@ export function LimitEditor({ label, limit, unit, save }: {
         </Field>
       </div>
       <Button type="submit" disabled={busy}>ذخیره</Button>
-      {limit !== null && <Button variant="outline" disabled={busy} onClick={() => void run(null)}>حذف سقف</Button>}
+      {limit !== null && <Button variant="outline" disabled={busy} onClick={() => setConfirmClear(true)}>حذف سقف</Button>}
+      <ConfirmDialog open={confirmClear} title="حذف سقف" danger confirmLabel="حذف" onClose={() => setConfirmClear(false)}
+        onConfirm={() => { setConfirmClear(false); void run(null); }}
+        message={<p>سقف «{label}» حذف شود؟ هزینه‌ها دست نمی‌خورند؛ فقط سنجش با سقف متوقف می‌شود.</p>} />
     </form>
   );
 }

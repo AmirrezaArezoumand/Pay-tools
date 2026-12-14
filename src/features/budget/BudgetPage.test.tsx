@@ -53,7 +53,7 @@ describe('BudgetPage', () => {
     expect(within(g).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100'); // the bar stops at full
   });
 
-  it('caps one category, and clearing removes only that cap', async () => {
+  it('caps one category, and clearing (after confirmation) removes only that cap', async () => {
     const db = createTestDb();
     await spend(db, 200_000);
     mount(db);
@@ -62,6 +62,7 @@ describe('BudgetPage', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'ذخیره' }));
     await waitFor(async () => expect(await limitOf(db, 'cat-food')).toBe(5_000_000));
     fireEvent.click(await within(row).findByRole('button', { name: 'حذف سقف' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'حذف' }));
     await waitFor(async () => expect(await limitOf(db, 'cat-food')).toBeUndefined());
   });
 
@@ -85,15 +86,35 @@ describe('BudgetPage', () => {
     await waitFor(async () => expect(await limitOf(db, null)).toBe(12_500));
   });
 
-  it('a double click saves one record', async () => {
+  it('a double click calls the repository once (the guard, not idempotence, is what is tested)', async () => {
+    const repo = await import('@/data/repos/budgets.repo');
+    let release: () => void = () => {};
+    const spy = vi.spyOn(repo, 'setOverallBudget').mockImplementation(() => new Promise<void>((res) => { release = res; }));
     const db = createTestDb();
     mount(db);
     const g = await overall();
     fireEvent.change(within(g).getByRole('textbox', { name: 'سقف کل ماه' }), { target: { value: '100' } });
     const save = within(g).getByRole('button', { name: 'ذخیره' });
     fireEvent.click(save); fireEvent.click(save);
-    await waitFor(async () => expect(await limitOf(db, null)).toBe(1000));
-    expect((await db.budgets.toArray()).filter((b) => b.categoryId === null)).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+    release();
+    spy.mockRestore();
+  });
+
+  it('removing a cap asks first; cancelling keeps it', async () => {
+    const db = createTestDb();
+    const { setOverallBudget } = await import('@/data/repos/budgets.repo');
+    await setOverallBudget(db, 10_000_000);
+    mount(db);
+    const g = await overall();
+    fireEvent.click(await within(g).findByRole('button', { name: 'حذف سقف' }));
+    const dlg = await screen.findByRole('dialog');
+    expect(await limitOf(db, null)).toBe(10_000_000); // not yet
+    fireEvent.click(within(dlg).getByRole('button', { name: 'انصراف' }));
+    expect(await limitOf(db, null)).toBe(10_000_000);
+    fireEvent.click(await within(g).findByRole('button', { name: 'حذف سقف' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'حذف' }));
+    await waitFor(async () => expect(await limitOf(db, null)).toBeUndefined());
   });
 
   it('notes future rows in the month, and the month follows the calendar', async () => {

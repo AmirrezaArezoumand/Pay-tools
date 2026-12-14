@@ -4,7 +4,6 @@ import { getSettings, setSetting } from '@/data/repos/settings.repo';
 import { createTestDb } from '@/data/test-utils';
 import { mount } from './test-utils';
 
-const section = () => screen.getByRole('group', { name: 'موجودی اولیه' });
 const type = (v: string) => fireEvent.change(screen.getByRole('textbox', { name: 'موجودی اولیه' }), { target: { value: v } });
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'ذخیره موجودی اولیه' }));
 
@@ -66,16 +65,19 @@ describe('initial balance', () => {
     await waitFor(async () => expect((await getSettings(db)).initialBalance).toBe(12_500));
   });
 
-  it('is disabled while saving so a double click stores once', async () => {
+  it('a double click on the confirm button stores once', async () => {
+    const repo = await import('@/data/repos/settings.repo');
+    let release: () => void = () => {};
+    const spy = vi.spyOn(repo, 'setSetting').mockImplementation(() => new Promise<void>((res) => { release = res; }));
     const db = createTestDb();
     mount(db);
     await screen.findByRole('group', { name: 'موجودی اولیه' });
     type('100');
     save();
     const ok = await screen.findByRole('button', { name: 'تأیید و ذخیره' });
-    fireEvent.click(ok);
-    fireEvent.click(ok);
-    await waitFor(async () => expect((await getSettings(db)).initialBalance).toBe(1_000));
-    expect(section()).toBeInTheDocument();
+    fireEvent.click(ok); fireEvent.click(ok);
+    expect(spy).toHaveBeenCalledTimes(1);
+    release();
+    spy.mockRestore();
   });
 });

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { pdfPages } from '../src/pdf/pdf-text';
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'ثبت تراکنش' });
 const card = (page: Page, name: string) => page.getByRole('group', { name });
@@ -36,6 +38,9 @@ test('switching calendar and unit changes only the display, never a total', asyn
   await goto(page, 'داشبورد');
   await expect(card(page, 'موجودی کل')).toContainText('۳۳٬۸۰۰٬۰۰۰');
   await expect(card(page, 'درآمد ماه')).toContainText('۳۵٬۰۰۰٬۰۰۰');
+  await goto(page, 'گزارش ماهانه'); // the report of the current Gregorian month holds the same two rows
+  await expect(page.locator('main')).toContainText('۳۵٬۰۰۰٬۰۰۰');
+  await expect(page.locator('main')).toContainText('۱٬۲۰۰٬۰۰۰');
 
   await goto(page, 'تنظیمات');
   await page.getByRole('radiogroup', { name: 'واحد نمایش مبلغ' }).getByRole('radio', { name: 'ریال' }).click();
@@ -43,6 +48,9 @@ test('switching calendar and unit changes only the display, never a total', asyn
   await expect(card(page, 'موجودی کل')).toContainText('۳۳۸٬۰۰۰٬۰۰۰'); // same money, in rial
   await page.reload(); // persisted
   await expect(card(page, 'موجودی کل')).toContainText('۳۳۸٬۰۰۰٬۰۰۰');
+  await goto(page, 'تاریخچه تراکنش‌ها');
+  await expect(page.locator('main')).toContainText('۳۵۰٬۰۰۰٬۰۰۰');
+  await expect(page.locator('main')).toContainText('۱۲٬۰۰۰٬۰۰۰');
 });
 
 test('initial balance asks for confirmation and then joins the total', async ({ page }) => {
@@ -99,16 +107,21 @@ test('a new category is offered in the entry form; one with transactions is arch
   await expect(dialog(page).getByLabel('دسته').getByRole('option', { name: 'حیوانات خانگی' })).toHaveCount(0);
   await dialog(page).getByRole('button', { name: 'بستن', exact: true }).click();
   await goto(page, 'تاریخچه تراکنش‌ها'); // the transaction keeps its category name
-  await expect(page.getByText('حیوانات خانگی').first()).toBeVisible();
+  await expect(page.locator('main').getByText('حیوانات خانگی').locator('visible=true').first()).toBeVisible();
 });
 
-test('the unit chosen in settings reaches the PDF', async ({ page }) => {
+test('the unit chosen in settings reaches the PDF text', async ({ page }) => {
   await add(page, { amount: '100000', reason: 'خرید' });
   await goto(page, 'تنظیمات');
-  await page.getByRole('radiogroup', { name: 'واحد نمایش مبلغ' }).getByRole('radio', { name: 'ریال' }).click();
+  const rial = page.getByRole('radiogroup', { name: 'واحد نمایش مبلغ' }).getByRole('radio', { name: 'ریال' });
+  await rial.click();
+  await expect(rial).toBeChecked(); // checked = the setting is stored (the radio follows the database)
   await page.goto('/reports/monthly');
-  const names = page.getByRole('button', { name: 'خروجی PDF' });
-  await expect(names).toBeEnabled();
-  const [download] = await Promise.all([page.waitForEvent('download'), names.click()]);
-  expect(await download.path()).toBeTruthy();
+  const button = page.getByRole('button', { name: 'خروجی PDF' });
+  await expect(button).toBeEnabled();
+  const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+  const text = (await pdfPages(new Uint8Array(readFileSync((await download.path())!)))).join(' ').replace(/\s+/g, ' ');
+  expect(text).toContain('مبالغ به ریال');
+  expect(text).toContain('۱٬۰۰۰٬۰۰۰'); // 100,000 toman = 1,000,000 rial
+  expect(text).not.toContain('مبالغ به تومان');
 });

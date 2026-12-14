@@ -83,4 +83,22 @@ describe('CategoryManager', () => {
     await waitFor(async () => expect(await names(db, 'expense')).toContain('خوراک'));
     expect(within(g).queryByRole('list', { name: 'دسته‌های بایگانی‌شده' })).toBeNull();
   });
+
+  it('keeps keyboard focus: on the opposite arrow after a move to an end, and on «افزودن دسته» after a removal', async () => {
+    const db = createTestDb();
+    mount(db);
+    const g = await manager();
+    const down = within(g).getByRole('button', { name: 'انتقال خوراک به پایین' });
+    down.focus();
+    fireEvent.click(down);
+    await waitFor(async () => expect((await names(db, 'expense'))[1]).toBe('خوراک'));
+    fireEvent.click(within(g).getByRole('button', { name: 'انتقال خوراک به بالا' }));
+    await waitFor(async () => expect((await names(db, 'expense'))[0]).toBe('خوراک'));
+    // «خوراک» is first again: its up arrow is disabled, so focus must have moved to its down arrow
+    await waitFor(() => expect(within(g).getByRole('button', { name: 'انتقال خوراک به پایین' })).toHaveFocus());
+    fireEvent.click(within(g).getByRole('button', { name: 'حذف تفریح' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'حذف' }));
+    await waitFor(async () => expect(await names(db, 'expense')).not.toContain('تفریح'));
+    await waitFor(() => expect(within(g).getByRole('button', { name: 'افزودن دسته' })).toHaveFocus());
+  });
 });

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Archive, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -67,7 +67,20 @@ export function CategoryManager() {
   const all = useCategories({ includeArchived: true });
   const [type, setType] = useState<TxType>('expense');
   const [form, setForm] = useState<{ editing: Category | null } | null>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  // Focus to restore once the list has changed: the control that had it is disabled or gone by then.
+  const [refocus, setRefocus] = useState<{ key: string; target: string } | null>(null);
+  const orderKey = all ? all.map((c) => `${c.id}:${c.order}:${c.archived}:${c.deleted}`).join('|') : '';
   const [removing, setRemoving] = useState<{ cat: Category; used: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!refocus || refocus.key === orderKey) return;
+    const root = rootRef.current;
+    const first = root?.querySelector<HTMLElement>(`[data-focus="${refocus.target}"]`);
+    const el = first && !(first as HTMLButtonElement).disabled ? first : root?.querySelector<HTMLElement>(`[data-focus="${refocus.target.replace(/:(up|down)$/, (_, d: string) => (d === 'up' ? ':down' : ':up'))}"]`);
+    (el && !(el as HTMLButtonElement).disabled ? el : root?.querySelector<HTMLElement>('[data-focus="add"]'))?.focus();
+    setRefocus(null);
+  }, [orderKey, refocus]);
 
   if (!all) return null;
   const mine = all.filter((c) => c.type === type);
@@ -81,15 +94,16 @@ export function CategoryManager() {
     const c = removing?.cat;
     setRemoving(null);
     if (!c) return;
+    setRefocus({ key: orderKey, target: 'add' });
     await run(async () => { const r = await removeCategory(db, c.id); toast.show(r === 'archived' ? `«${c.name}» بایگانی شد` : `«${c.name}» حذف شد`); });
   };
   const dot = (c: Category) => <span aria-hidden className="size-4 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />;
 
   return (
-    <section role="group" aria-label="دسته‌ها" className="rounded-2xl border border-border bg-card p-5">
+    <section ref={rootRef} role="group" aria-label="دسته‌ها" className="rounded-2xl border border-border bg-card p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold">دسته‌ها</h2>
-        <Button size="sm" variant="outline" onClick={() => setForm({ editing: null })}><Plus />افزودن دسته</Button>
+        <Button size="sm" variant="outline" data-focus="add" onClick={() => setForm({ editing: null })}><Plus />افزودن دسته</Button>
       </div>
       <RadioGroup<TxType> label="نوع دسته" value={type} onChange={setType} className="mb-3" options={[{ value: 'expense', label: 'هزینه' }, { value: 'income', label: 'درآمد' }]} />
       <ul aria-label="دسته‌ها" className="divide-y divide-border">
@@ -97,8 +111,8 @@ export function CategoryManager() {
           <li key={c.id} className="flex items-center gap-2 py-2 text-sm">
             {dot(c)}
             <span className="flex-1">{c.name}</span>
-            <Button size="icon" variant="ghost" aria-label={`انتقال ${c.name} به بالا`} disabled={i === 0} onClick={() => void run(() => moveCategory(db, c.id, 'up'))}><ArrowUp /></Button>
-            <Button size="icon" variant="ghost" aria-label={`انتقال ${c.name} به پایین`} disabled={i === active.length - 1} onClick={() => void run(() => moveCategory(db, c.id, 'down'))}><ArrowDown /></Button>
+            <Button size="icon" variant="ghost" aria-label={`انتقال ${c.name} به بالا`} data-focus={`${c.id}:up`} disabled={i === 0} onClick={() => { setRefocus({ key: orderKey, target: `${c.id}:up` }); void run(() => moveCategory(db, c.id, 'up')); }}><ArrowUp /></Button>
+            <Button size="icon" variant="ghost" aria-label={`انتقال ${c.name} به پایین`} data-focus={`${c.id}:down`} disabled={i === active.length - 1} onClick={() => { setRefocus({ key: orderKey, target: `${c.id}:down` }); void run(() => moveCategory(db, c.id, 'down')); }}><ArrowDown /></Button>
             <Button size="icon" variant="ghost" aria-label={`ویرایش ${c.name}`} onClick={() => setForm({ editing: c })}><Pencil /></Button>
             <Button size="icon" variant="ghost" aria-label={`حذف ${c.name}`} onClick={() => void run(async () => setRemoving({ cat: c, used: await categoryInUse(db, c.id) }))}><Trash2 /></Button>
           </li>
