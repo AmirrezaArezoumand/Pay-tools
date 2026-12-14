@@ -2,13 +2,14 @@ import { Plus } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Money } from '@/components/common/Money';
 import { Button } from '@/components/ui/button';
-import { useCategories, useSettings, useTransactions } from '@/data/hooks/queries';
+import { useBudgets, useCategories, useSettings, useTransactions } from '@/data/hooks/queries';
+import { buildBudgetView } from '@/domain/budget-view';
 import { buildDashboardModel } from '@/domain/dashboard-model';
 import { faDigits, monthName } from '@/domain/periods';
 import { useToday } from '@/lib/today';
 import { useUiStore } from '@/stores/ui.store';
 import { KpiCard } from './KpiCard';
-import { BudgetPlaceholder } from './BudgetPlaceholder';
+import { BudgetCard } from './BudgetCard';
 import { ExpenseDonut } from './ExpenseDonut';
 import { QuickReport } from './QuickReport';
 import { RecentTransactions } from './RecentTransactions';
@@ -20,6 +21,7 @@ export function DashboardPage() {
   const txs = useTransactions();
   const categories = useCategories({ includeArchived: true });
   const settings = useSettings();
+  const budgets = useBudgets();
   const today = useToday();
 
   useEffect(() => { document.title = 'داشبورد — حسابداری شخصی'; }, []);
@@ -32,7 +34,12 @@ export function DashboardPage() {
     [txs, categories, settings, today],
   );
 
-  if (!model || !settings) return <p className="py-10 text-center text-muted">در حال بارگذاری…</p>;
+  const budgetView = useMemo(
+    () => (txs && categories && settings && budgets ? buildBudgetView({ txs, budgets, categories, calendar: settings.calendar, today }) : null),
+    [txs, categories, settings, budgets, today],
+  );
+
+  if (!model || !settings || !budgetView) return <p className="py-10 text-center text-muted">در حال بارگذاری…</p>;
 
   const cal = settings.calendar;
   const unit = settings.displayUnit;
@@ -115,7 +122,7 @@ export function DashboardPage() {
         <RecentTransactions rows={model.recent} categories={categories!} unit={unit} calendar={cal} today={today} />
         <div className="flex flex-col gap-4">
           <QuickReport txs={txs!} categories={categories!} calendar={cal} unit={unit} today={today} />
-          <BudgetPlaceholder />
+          <BudgetCard view={budgetView} unit={unit} />
         </div>
       </div>
     </section>

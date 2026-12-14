@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router';
 import { ToastProvider } from '@/components/ui/toast';
 import { DbProvider } from '@/data/hooks/db-context';
+import { setCategoryBudget, setOverallBudget } from '@/data/repos/budgets.repo';
 import { createTransaction } from '@/data/repos/transactions.repo';
 import { createTestDb } from '@/data/test-utils';
 import { useUiStore } from '@/stores/ui.store';
@@ -197,5 +198,43 @@ describe('DashboardPage', () => {
     fireEvent.change(from, { target: { value: '۱۴۰۵/۰۹/۰۱' } });
     fireEvent.blur(from);
     expect(within(box).getByRole('link', { name: 'مشاهده گزارش' })).toHaveAttribute('href', '/reports/range?from=2026-11-22&to=2026-12-05');
+  });
+
+  describe('budget card', () => {
+    it('shows the overall cap with usage text, and links to the budget page', async () => {
+      const db = createTestDb();
+      await add(db, { amount: toman(850_000), date: '2026-12-02' });
+      await setOverallBudget(db, toman(1_000_000));
+      mount(db);
+      const box = await screen.findByRole('group', { name: 'بودجهٔ ماه' });
+      await waitFor(() => expect(box).toHaveTextContent('۸۵٪ مصرف شده — نزدیک سقف'));
+      expect(within(box).getByRole('progressbar', { name: 'مصرف سقف کل' })).toHaveAttribute('aria-valuenow', '85');
+      expect(within(box).getByRole('link', { name: /مدیریت بودجه/ })).toHaveAttribute('href', '/budget');
+    });
+
+    it('lists at most three capped categories, the closest to their cap first; archived ones are left out', async () => {
+      const db = createTestDb();
+      const cats = ['cat-food', 'cat-transport', 'cat-bills', 'cat-health', 'cat-shopping'];
+      const spent = [10, 90, 50, 70, 95];
+      for (const [i, c] of cats.entries()) { await add(db, { amount: toman(spent[i]!), date: '2026-12-02', categoryId: c }); await setCategoryBudget(db, c, toman(100)); }
+      const { removeCategory } = await import('@/data/repos/categories.repo');
+      await removeCategory(db, 'cat-shopping'); // has a transaction → archived
+      mount(db);
+      const box = await screen.findByRole('group', { name: 'بودجهٔ ماه' });
+      await waitFor(() => expect(within(box).getAllByRole('progressbar')).toHaveLength(3));
+      const labels = within(box).getAllByRole('progressbar').map((b) => b.getAttribute('aria-label'));
+      expect(labels).toEqual(['مصرف سقف حمل‌ونقل', 'مصرف سقف سلامت', 'مصرف سقف قبوض']);
+    });
+
+    it('past the cap it says how far, and updates at once when a transaction is added', async () => {
+      const db = createTestDb();
+      await add(db, { amount: toman(900), date: '2026-12-02' });
+      await setOverallBudget(db, toman(1_000));
+      mount(db);
+      const box = await screen.findByRole('group', { name: 'بودجهٔ ماه' });
+      await waitFor(() => expect(box).toHaveTextContent('نزدیک سقف'));
+      await add(db, { amount: toman(300), date: '2026-12-03' });
+      await waitFor(() => expect(box).toHaveTextContent('از سقف گذشته: ۲۰۰ تومان'));
+    });
   });
 });
