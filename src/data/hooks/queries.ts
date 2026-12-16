@@ -4,6 +4,7 @@ import type { Budget, Category, Currency, DateRange, Settings, Transaction, TxTy
 import { listBudgets } from '../repos/budgets.repo';
 import { listCategories } from '../repos/categories.repo';
 import { getSettings } from '../repos/settings.repo';
+import { listSnapshots, type SnapshotInfo } from '../backup/restore';
 import { listTransactions } from '../repos/transactions.repo';
 import { useDb } from './db-context';
 
@@ -38,4 +39,9 @@ export function useSettings(): Settings | undefined {
 export function useCategoryMap(): Map<string, Category> | undefined {
   const all = useCategories({ includeArchived: true });
   return useMemo(() => (all ? new Map(all.map((c) => [c.id, c])) : undefined), [all]);
+}
+
+export function useSnapshots(): SnapshotInfo[] | undefined {
+  const db = useDb();
+  return useLiveQuery(() => listSnapshots(db), [db]);
 }

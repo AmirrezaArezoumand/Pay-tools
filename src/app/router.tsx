@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from './AppLayout';
 import { NAV_ITEMS } from './nav';
+import { BackupPage } from '@/features/backup/BackupPage';
 import { PlaceholderPage } from './PlaceholderPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { RangeReportPage } from '@/features/reports/RangeReportPage';
@@ -17,7 +18,7 @@ export const router = createBrowserRouter([
     children: [
       ...NAV_ITEMS.map(({ path, label }) => ({
         path,
-        element: path === '/' ? <DashboardPage /> : path === '/transactions' ? <HistoryPage /> : path === '/reports/monthly' ? <MonthlyReportPage /> : path === '/reports/yearly' ? <YearlyReportPage /> : path === '/reports/range' ? <RangeReportPage /> : path === '/settings' ? <SettingsPage /> : path === '/budget' ? <BudgetPage /> : <PlaceholderPage title={label} />,
+        element: path === '/' ? <DashboardPage /> : path === '/transactions' ? <HistoryPage /> : path === '/reports/monthly' ? <MonthlyReportPage /> : path === '/reports/yearly' ? <YearlyReportPage /> : path === '/reports/range' ? <RangeReportPage /> : path === '/settings' ? <SettingsPage /> : path === '/budget' ? <BudgetPage /> : path === '/backup' ? <BackupPage /> : <PlaceholderPage title={label} />,
       })),
       { path: '*', element: <PlaceholderPage title="صفحه پیدا نشد" /> },
     ],

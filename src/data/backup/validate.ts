@@ -21,8 +21,9 @@ export type ParsedBackup =
   | { ok: true; file: BackupFile; summary: BackupSummary }
   | { ok: false; reason: BackupRejection; message: string };
 
+export const TOO_LARGE_MESSAGE = 'حجم فایل بیش از ۲۵ مگابایت است؛ این فایل پشتیبان برنامه نیست.';
 const MESSAGES: Record<Exclude<BackupRejection, 'invalid-data'>, string> = {
-  'too-large': 'حجم فایل بیش از ۲۵ مگابایت است؛ این فایل پشتیبان برنامه نیست.',
+  'too-large': TOO_LARGE_MESSAGE,
   'not-json': 'این فایل خالی، ناقص یا خراب است و خوانده نشد.',
   'wrong-format': 'این فایل پشتیبان پی‌تولز نیست.',
   'newer-version': 'این فایل با نسخه جدیدتر برنامه ساخته شده',
@@ -32,7 +33,7 @@ const MESSAGES: Record<Exclude<BackupRejection, 'invalid-data'>, string> = {
 
 const fail = (reason: BackupRejection, message = MESSAGES[reason as Exclude<BackupRejection, 'invalid-data'>]): ParsedBackup => ({ ok: false, reason, message });
 
-export function summarize(file: BackupFile): BackupSummary {
+export function summarize(file: { data: BackupFile['data'] }): BackupSummary {
   const live = file.data.transactions.filter((t) => t.deleted === 0);
   const dates = live.map((t) => t.date).sort();
   return {
