@@ -56,7 +56,7 @@ describe('restore from a file', () => {
     expect(within(dlg).getByText('پیش‌نمایش بازیابی')).toBeTruthy();
     expect(within(dlg).getByText(/همهٔ داده‌های فعلی جایگزین می‌شود/)).toBeTruthy();
     expect(within(dlg).getByTestId('preview-file-transactions').textContent).toBe('۲');
-    expect(within(dlg).getByTestId('preview-current-transactions').textContent).toBe('۱');
+    await waitFor(() => expect(within(dlg).getByTestId('preview-current-transactions').textContent).toBe('۱'), T);
     expect((await db.transactions.toArray()).map((t) => t.id)).toEqual(['mine']);
 
     fireEvent.click(within(dlg).getByRole('button', { name: 'جایگزین کردن داده‌ها' }));

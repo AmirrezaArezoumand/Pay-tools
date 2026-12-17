@@ -181,5 +181,14 @@ export const backupFileSchema = z
     if (data.budgets.filter((b) => b.deleted === 0 && b.categoryId === null).length > 1) {
       issue(['budgets'], 'بیش از یک سقف کل فعال');
     }
+    const capped = new Set<string>();
+    data.budgets.forEach((b, i) => {
+      if (b.categoryId === null) return;
+      if (!categoryIds.has(b.categoryId)) issue(['budgets', i, 'categoryId'], 'سقف برای دستهٔ ناموجود');
+      if (b.deleted === 0) {
+        if (capped.has(b.categoryId)) issue(['budgets', i], 'بیش از یک سقف فعال برای یک دسته');
+        capped.add(b.categoryId);
+      }
+    });
   });
 export type BackupFile = z.infer<typeof backupFileSchema>;

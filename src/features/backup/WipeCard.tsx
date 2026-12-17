@@ -8,6 +8,7 @@ import { wipeAllData } from '@/data/backup/restore';
 import { toDataError } from '@/data/errors';
 import { useDb } from '@/data/hooks/db-context';
 import { Section } from '@/features/settings/SettingsPage';
+import { AutoWriteWarning } from './AutoWriteCard';
 
 const WORD = 'حذف';
 
@@ -41,6 +42,7 @@ export function WipeCard() {
       <Button className="bg-expense hover:bg-expense/90" onClick={() => setOpen(true)}>حذف همهٔ داده‌ها…</Button>
       <Dialog open={open} onClose={close} title="حذف همهٔ داده‌ها">
         <p className="text-sm leading-7">همهٔ تراکنش‌ها، سقف‌ها و تنظیمات پاک می‌شود. اگر فایل پشتیبان ندارید، فقط نسخهٔ ایمنی همین مرورگر می‌ماند.</p>
+        <AutoWriteWarning />
         <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void run(); }}>
           <Field label={`برای تأیید، عبارت «${WORD}» را بنویسید`}>
             {(p) => <Input {...p} value={text} autoComplete="off" onChange={(e) => setText(e.target.value)} />}

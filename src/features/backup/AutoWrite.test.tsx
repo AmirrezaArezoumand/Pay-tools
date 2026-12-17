@@ -98,3 +98,18 @@ describe('BackupReminder', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'یادآوری پشتیبان' })).toBeNull(), T);
   });
 });
+
+describe('warning before overwriting the external file', () => {
+  it('the restore preview and the wipe dialog say the auto-write file will be rewritten', async () => {
+    const db = createTestDb();
+    const writer = createAutoWriter(db, { showSaveFilePicker: async () => handle({ name: 'keep.json' }), store: store() });
+    const { BackupPage } = await import('./BackupPage');
+    render(<MemoryRouter><DbProvider db={db}><ToastProvider><AutoWriteProvider writer={writer}><BackupPage /></AutoWriteProvider></ToastProvider></DbProvider></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'انتخاب فایل برای پشتیبان خودکار' }, T));
+    await screen.findByText('پشتیبان خودکار فعال است', undefined, T);
+    fireEvent.click(screen.getByRole('button', { name: 'حذف همهٔ داده‌ها…' }));
+    const wipe = await screen.findByRole('dialog', undefined, T);
+    expect(wipe.textContent).toMatch(/keep\.json/);
+    expect(wipe.textContent).toMatch(/بازنویسی می‌شود/);
+  });
+});

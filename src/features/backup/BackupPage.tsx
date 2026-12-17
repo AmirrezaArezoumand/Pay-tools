@@ -11,7 +11,7 @@ import { useSettings } from '@/data/hooks/queries';
 import type { BackupFile } from '@/domain/schemas';
 import { faDigits, formatDate } from '@/domain/periods';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AutoWriteCard } from './AutoWriteCard';
+import { AutoWriteCard, AutoWriteWarning } from './AutoWriteCard';
 import { ExportCard } from './ExportCard';
 import { RestoreFlow } from './RestoreFlow';
 import { SnapshotList } from './SnapshotList';
@@ -105,6 +105,7 @@ export function BackupPage() {
             <p className="mt-4 rounded-xl bg-expense/10 p-3 text-sm leading-7">
               همهٔ داده‌های فعلی جایگزین می‌شود. قبل از آن یک نسخهٔ ایمنی در همین مرورگر ساخته می‌شود تا بتوانید برگردید.
             </p>
+            <AutoWriteWarning />
             {error && <p role="alert" className="mt-3 text-sm text-expense">{error}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="outline" disabled={busy} onClick={close}>انصراف</Button>

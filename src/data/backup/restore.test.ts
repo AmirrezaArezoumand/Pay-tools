@@ -105,6 +105,13 @@ describe('restoreBackup', () => {
     expect(await readBackupData(a)).toEqual(before);
   });
 
+  it('a file claiming to be exported in the future cannot push lastBackupAt past now', async () => {
+    const a = createTestDb();
+    const { file } = await serializeBackup(await readBackupData(a), { ...OPTS, now: at('2099-01-01T00:00:00Z') });
+    await restoreBackup(a, file, { now: at('2026-12-15T10:00:00Z'), source: 'file' });
+    expect((await readBackupData(a)).settings.lastBackupAt).toBe('2026-12-15T10:00:00.000Z');
+  });
+
   it('restoring a snapshot does not pretend an external backup was made', async () => {
     const a = createTestDb();
     await setSetting(a, 'lastBackupAt', '2026-12-01T00:00:00.000Z');

@@ -170,3 +170,28 @@ it('a handle that cannot be remembered does not break the current session', asyn
   expect(w.getState().status).toBe('on');
   expect(writes).toHaveLength(1);
 });
+
+it('turning it off while a write is in flight ends in “off”, never “error”, and does not claim a new backup', async () => {
+  const db = createTestDb();
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  let gated = false;
+  let started!: () => void;
+  const startedP = new Promise<void>((r) => { started = r; });
+  const { handle } = fakeHandle({
+    createWritable: async () => { if (gated) { started(); await gate; } return { write: async () => {}, close: async () => {} }; },
+  });
+  const w = createAutoWriter(db, env(handle), { debounceMs: 5 });
+  await w.init();
+  await w.enable();
+  const before = (await getSettings(db)).lastBackupAt;
+  gated = true;
+  await createTransaction(db, tx('a'));
+  w.notifyChange();
+  await startedP;
+  await w.disable();
+  release();
+  await sleep(D * 3);
+  expect(w.getState()).toEqual({ status: 'off' });
+  expect((await getSettings(db)).lastBackupAt).toBe(before);
+});

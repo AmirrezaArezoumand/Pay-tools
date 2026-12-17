@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { backupFileSchema } from '@/domain/schemas';
 import { BACKUP_FORMAT, backupFileName, canonicalJson, serializeBackup, sha256Hex, type BackupData } from './serialize';
 import { parseBackup } from './validate';
@@ -53,6 +54,27 @@ describe('serializeBackup → parseBackup', () => {
     const { file } = await serializeBackup(await sampleData(), OPTS);
     const shuffled = { data: file.data, checksum: file.checksum, exportedAt: file.exportedAt, appVersion: file.appVersion, schemaVersion: 1, format: file.format };
     expect((await parseBackup('﻿' + JSON.stringify(shuffled, null, 4))).ok).toBe(true);
+  });
+});
+
+describe('serializeBackup is lenient, readBackupData is consistent', () => {
+  it('still produces a file (and so a safety snapshot) when the user’s own data breaks a rule', async () => {
+    const data = await sampleData();
+    data.transactions[0]!.categoryId = 'gone';
+    await expect(serializeBackup(data, OPTS)).resolves.toBeTruthy();
+  });
+
+  it('reads all five tables inside one transaction', async () => {
+    const db = createTestDb();
+    const seen: unknown[] = [];
+    for (const t of ['transactions', 'categories', 'currencies', 'budgets', 'settings'] as const) {
+      const orig = db[t].toArray.bind(db[t]);
+      vi.spyOn(db[t], 'toArray').mockImplementation((...a: []) => { seen.push(Dexie.currentTransaction); return orig(...a); });
+    }
+    await readBackupData(db);
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen).size).toBe(1);
+    expect(seen[0]).toBeTruthy();
   });
 });
 
@@ -124,6 +146,15 @@ describe('parseBackup rejects (and never throws)', () => {
   });
   it('forged checksum + two active overall budgets → invalid-data', async () => {
     expect(await reason(await forge((d) => { d.budgets.push({ ...d.budgets[0], id: 'dup' }); }))).toBe('invalid-data');
+  });
+  it('forged checksum + a budget for a category that is not in the file → invalid-data', async () => {
+    expect(await reason(await forge((d) => { d.budgets.push({ ...d.budgets[0], id: 'orphan', categoryId: 'nope' }); }))).toBe('invalid-data');
+  });
+  it('forged checksum + two active budgets for the same category → invalid-data', async () => {
+    expect(await reason(await forge((d) => { d.budgets.push({ ...d.budgets[0], id: 'c1', categoryId: 'cat-food' }, { ...d.budgets[0], id: 'c2', categoryId: 'cat-food' }); }))).toBe('invalid-data');
+  });
+  it('a deleted duplicate budget for a category is fine (history of cleared caps)', async () => {
+    expect(await reason(await forge((d) => { d.budgets.push({ ...d.budgets[0], id: 'c1', categoryId: 'cat-food', deleted: 0 }, { ...d.budgets[0], id: 'c2', categoryId: 'cat-food', deleted: 1 }); }))).toBe('ok');
   });
   it('forged checksum + duplicate transaction ids → invalid-data', async () => {
     expect(await reason(await forge((d) => { d.transactions.push({ ...d.transactions[0] }); }))).toBe('invalid-data');

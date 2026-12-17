@@ -115,7 +115,9 @@ export async function restoreBackup(db: PayToolsDB, file: BackupFile, { now, sou
     // If the safety copy cannot be saved, nothing is replaced.
     const prev = (await readBackupData(db)).settings.lastBackupAt ?? null;
     await createSnapshot(db, 'before-restore', now);
-    await replaceAll(db, file.data, { lastBackupAt: source === 'file' ? file.exportedAt : prev });
+    // exportedAt is not covered by the checksum: never let a file's claim put the last backup in the future.
+    const exported = Date.parse(file.exportedAt) > now.getTime() ? now.toISOString() : file.exportedAt;
+    await replaceAll(db, file.data, { lastBackupAt: source === 'file' ? exported : prev });
   } catch (err) {
     throw toDataError(err);
   }

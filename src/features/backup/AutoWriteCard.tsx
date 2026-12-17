@@ -35,3 +35,14 @@ export function AutoWriteCard() {
     </Section>
   );
 }
+
+/** Shown where the data is about to be replaced: the auto-write file is the user's only copy outside the browser. */
+export function AutoWriteWarning() {
+  const { state } = useAutoWrite();
+  if (!state.fileName || state.status === 'off' || state.status === 'unsupported') return null;
+  return (
+    <p className="mt-3 rounded-xl border border-border bg-bg p-3 text-sm leading-7">
+      پشتیبان خودکار روشن است؛ فایل «{state.fileName}» چند ثانیه بعد با داده‌های جدید بازنویسی می‌شود. اگر نسخهٔ فعلی آن فایل را می‌خواهید، اول از آن کپی بگیرید یا پشتیبان خودکار را خاموش کنید.
+    </p>
+  );
+}

@@ -1,5 +1,5 @@
 import { format as jFormat } from 'date-fns-jalali';
-import { backupFileSchema, type BackupFile } from '@/domain/schemas';
+import type { BackupFile } from '@/domain/schemas';
 import type { Calendar } from '@/domain/types';
 import type { PayToolsDB } from '../db';
 import { getSettings } from '../repos/settings.repo';
@@ -33,13 +33,12 @@ export const dataChecksum = (data: unknown): Promise<string> => sha256Hex(canoni
 
 /** Everything the user owns, including soft-deleted rows. The theme is a per-device UI choice and stays out. */
 export async function readBackupData(db: PayToolsDB): Promise<BackupData> {
-  const [transactions, categories, currencies, budgets, settings] = await Promise.all([
-    db.transactions.toArray(),
-    db.categories.toArray(),
-    db.currencies.toArray(),
-    db.budgets.toArray(),
-    getSettings(db),
-  ]);
+  // One read transaction: the five tables come from the same moment even if another tab writes meanwhile.
+  const [transactions, categories, currencies, budgets, settings] = await db.transaction(
+    'r',
+    [db.transactions, db.categories, db.currencies, db.budgets, db.settings],
+    () => Promise.all([db.transactions.toArray(), db.categories.toArray(), db.currencies.toArray(), db.budgets.toArray(), getSettings(db)]),
+  );
   const { theme: _theme, ...rest } = settings;
   return { transactions, categories, currencies, budgets, settings: rest };
 }
@@ -48,14 +47,16 @@ export async function serializeBackup(
   data: BackupData,
   { now, appVersion }: { now: Date; appVersion: string },
 ): Promise<{ file: BackupFile; text: string }> {
-  const file = backupFileSchema.parse({
+  // Not validated on the way out: the user must always be able to save what they have (and a safety snapshot
+  // must never block a restore). Strict validation is for files coming IN.
+  const file: BackupFile = {
     format: BACKUP_FORMAT,
     schemaVersion: CURRENT_SCHEMA_VERSION,
     appVersion,
     exportedAt: now.toISOString(),
     checksum: await dataChecksum(data),
     data,
-  });
+  };
   return { file, text: JSON.stringify(file, null, 2) };
 }
 
