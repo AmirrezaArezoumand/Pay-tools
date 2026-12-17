@@ -11,6 +11,7 @@ import { useSettings } from '@/data/hooks/queries';
 import type { BackupFile } from '@/domain/schemas';
 import { faDigits, formatDate } from '@/domain/periods';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { AutoWriteCard } from './AutoWriteCard';
 import { ExportCard } from './ExportCard';
 import { RestoreFlow } from './RestoreFlow';
 import { SnapshotList } from './SnapshotList';
@@ -72,6 +73,7 @@ export function BackupPage() {
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold">پشتیبان‌گیری و بازیابی</h1>
       <ExportCard />
+      <AutoWriteCard />
       <RestoreFlow onPick={setTarget} />
       <SnapshotList onPick={setTarget} />
       <StorageStatus />

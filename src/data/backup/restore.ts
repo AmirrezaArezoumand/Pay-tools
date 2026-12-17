@@ -59,7 +59,7 @@ export function deleteSnapshot(db: PayToolsDB, id: string): Promise<void> {
 }
 
 /** Checksum of what the user owns, ignoring the backup bookkeeping setting. */
-async function contentChecksum(data: BackupData): Promise<string> {
+export async function contentChecksum(data: BackupData): Promise<string> {
   const { lastBackupAt: _l, ...settings } = data.settings;
   return sha256Hex(canonicalJson({ ...data, settings }));
 }

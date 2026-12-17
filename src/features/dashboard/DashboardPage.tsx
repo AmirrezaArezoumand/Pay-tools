@@ -8,6 +8,7 @@ import { buildDashboardModel } from '@/domain/dashboard-model';
 import { faDigits, monthName } from '@/domain/periods';
 import { useToday } from '@/lib/today';
 import { useUiStore } from '@/stores/ui.store';
+import { BackupReminder } from '@/features/backup/BackupReminder';
 import { KpiCard } from './KpiCard';
 import { BudgetCard } from './BudgetCard';
 import { ExpenseDonut } from './ExpenseDonut';
@@ -66,6 +67,8 @@ export function DashboardPage() {
         <h1 className="text-2xl font-bold">داشبورد</h1>
         <p className="text-sm text-muted">{unit === 'toman' ? 'مبالغ به تومان' : 'مبالغ به ریال'}</p>
       </div>
+
+      <BackupReminder />
 
       <div className="grid gap-4 md:grid-cols-3">
         <KpiCard title="درآمد ماه" subtitle={monthLabel} changePct={model.month.incomeChangePct}>

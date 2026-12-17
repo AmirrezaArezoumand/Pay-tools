@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { X } from 'lucide-react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Topbar } from '@/components/layout/Topbar';
+import { AutoWriteProvider } from '@/features/backup/AutoWriteProvider';
 import { AppShortcuts, TransactionDialog } from '@/features/transactions/TransactionDialog';
 import { useFocusTrap } from '@/lib/focus-trap';
 import { applyTheme, useIsDark } from '@/stores/ui.store';
@@ -26,6 +27,7 @@ export function AppLayout() {
   }, [menuOpen, location.pathname]);
 
   return (
+    <AutoWriteProvider>
     <div className="flex min-h-dvh">
       {/* Desktop sidebar (start side = right in RTL) */}
       <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 lg:block">
@@ -64,5 +66,6 @@ export function AppLayout() {
         </main>
       </div>
     </div>
+    </AutoWriteProvider>
   );
 }
