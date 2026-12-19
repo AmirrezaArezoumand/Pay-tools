@@ -1,3 +1,4 @@
+import { HiddenChart } from '@/components/ui/hidden-chart';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import type { DonutSlice } from '@/domain/dashboard-model';
 import { formatMoney } from '@/domain/money';
@@ -13,7 +14,7 @@ export function ExpenseDonut({ slices, unit, label = 'سهم دسته‌ها ا�
   if (slices.length === 0) return <p className="py-8 text-center text-sm text-muted">{empty}</p>;
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row">
-      <div aria-hidden="true" className="size-44 shrink-0" dir="ltr">
+      <HiddenChart className="size-44 shrink-0" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart accessibilityLayer={false}>
             <Pie data={slices as DonutSlice[]} dataKey="total" nameKey="name" innerRadius="60%" outerRadius="100%" paddingAngle={slices.length > 1 ? 2 : 0} stroke="none" isAnimationActive={false}>
@@ -21,7 +22,7 @@ export function ExpenseDonut({ slices, unit, label = 'سهم دسته‌ها ا�
             </Pie>
           </PieChart>
         </ResponsiveContainer>
-      </div>
+      </HiddenChart>
       <ul aria-label={label} className="w-full min-w-0 flex-1 space-y-2">
         {slices.map((s) => (
           <li key={s.categoryId} className="flex items-center gap-2 text-sm">

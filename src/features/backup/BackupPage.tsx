@@ -109,7 +109,7 @@ export function BackupPage() {
             {error && <p role="alert" className="mt-3 text-sm text-expense">{error}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="outline" disabled={busy} onClick={close}>انصراف</Button>
-              <Button className="bg-expense hover:bg-expense/90" disabled={busy} onClick={() => void confirm()}>جایگزین کردن داده‌ها</Button>
+              <Button className="bg-expense-solid hover:bg-expense-solid/90" disabled={busy} onClick={() => void confirm()}>جایگزین کردن داده‌ها</Button>
             </div>
           </>
         )}

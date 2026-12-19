@@ -27,13 +27,15 @@
   --card: #ffffff;
   --border: #e5e9f2;
   --text: #0f172a;
-  --muted: #64748b;
+  --muted: #56657a;
   --primary: #2563eb;
+  --link: #2563eb;
   --primary-fg: #ffffff;
-  --income: #16a34a;
+  --income: #15803d;
   --income-soft: #dcfce7;
-  --expense: #ef4444;
+  --expense: #b91c1c;
   --expense-soft: #fee2e2;
+  --expense-solid: #b91c1c; /* destructive fills with white text */
   --sidebar: #1e2a4a;
   --sidebar-fg: #e2e8f0;
   --sidebar-muted: #94a3b8;
@@ -45,11 +47,13 @@
   --border: #233047;
   --text: #e5e9f2;
   --muted: #94a3b8;
-  --primary: #3b82f6;
+  --primary: #2563eb; /* fills with white text: 5.2:1 */
+  --link: #60a5fa; /* text/links on dark surfaces */
   --income: #22c55e;
   --income-soft: #14532d;
   --expense: #f87171;
   --expense-soft: #7f1d1d;
+  --expense-solid: #b91c1c;
   --sidebar: #0a1222;
   --sidebar-hover: #17223a;
 }
@@ -62,10 +66,12 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
+  --color-link: var(--link);
   --color-primary-fg: var(--primary-fg);
   --color-income: var(--income);
   --color-income-soft: var(--income-soft);
   --color-expense: var(--expense);
+  --color-expense-solid: var(--expense-solid);
   --color-expense-soft: var(--expense-soft);
   --color-sidebar: var(--sidebar);
   --color-sidebar-fg: var(--sidebar-fg);

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 
 function Banner({ message }: { message: string }) {
   return (
-    <div role="alert" className="sticky top-0 z-50 flex items-center justify-center gap-3 bg-expense px-4 py-3 text-sm text-white">
+    <div role="alert" className="sticky top-0 z-50 flex items-center justify-center gap-3 bg-expense-solid px-4 py-3 text-sm text-white">
       <span>{message}</span>
       <Button size="sm" variant="outline" className="text-text" onClick={() => window.location.reload()}>تازه‌سازی</Button>
     </div>

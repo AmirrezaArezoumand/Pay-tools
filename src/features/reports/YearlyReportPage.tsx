@@ -42,7 +42,7 @@ export function YearlyReportPage() {
         <ul aria-label="خلاصهٔ ماه‌های سال" className="divide-y divide-border">
           {rows.map((r) => (
             <li key={r.range.start} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
-              <Link to={reportHref('month', r.range.start)} aria-label={`گزارش ${r.label}`} className="w-20 font-medium text-primary hover:underline">{r.label}</Link>
+              <Link to={reportHref('month', r.range.start)} aria-label={`گزارش ${r.label}`} className="w-20 font-medium text-link hover:underline">{r.label}</Link>
               <span className="flex-1 text-xs text-muted">{r.started ? '' : 'هنوز شروع نشده'}</span>
               <Money rial={r.income} unit={unit} tone="income" />
               <Money rial={r.expense} unit={unit} tone="expense" />

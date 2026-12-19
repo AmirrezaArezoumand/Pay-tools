@@ -57,7 +57,7 @@ export function QuickReport({ txs, categories, calendar, unit, today }: { txs: r
         <p role="alert" className="text-sm text-expense">بازهٔ تاریخ معتبر نیست (تاریخ را درست وارد کنید و شروع را قبل از پایان بگذارید)</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        {range && mode !== 'all' && <Link to={mode === 'range' ? reportHref('range', range) : reportHref(mode, today)} className="text-sm text-primary hover:underline">مشاهده گزارش</Link>}
+        {range && mode !== 'all' && <Link to={mode === 'range' ? reportHref('range', range) : reportHref(mode, today)} className="text-sm text-link hover:underline">مشاهده گزارش</Link>}
         <PdfButton source={pdfSource} />
       </div>
     </section>

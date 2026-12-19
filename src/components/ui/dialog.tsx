@@ -82,7 +82,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel 
       <div className="text-sm leading-7">{message}</div>
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="outline" onClick={onClose}>{cancelLabel}</Button>
-        <Button className={danger ? 'bg-expense hover:bg-expense/90' : undefined} onClick={onConfirm}>{confirmLabel}</Button>
+        <Button className={danger ? 'bg-expense-solid hover:bg-expense-solid/90' : undefined} onClick={onConfirm}>{confirmLabel}</Button>
       </div>
     </Dialog>
   );

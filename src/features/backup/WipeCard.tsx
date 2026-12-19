@@ -39,7 +39,7 @@ export function WipeCard() {
 
   return (
     <Section title="حذف همهٔ داده‌ها" hint="برنامه را به حالت اولیه برمی‌گرداند (دسته‌ها و ارزهای پیش‌فرض). قبل از حذف، یک نسخهٔ ایمنی ساخته می‌شود.">
-      <Button className="bg-expense hover:bg-expense/90" onClick={() => setOpen(true)}>حذف همهٔ داده‌ها…</Button>
+      <Button className="bg-expense-solid hover:bg-expense-solid/90" onClick={() => setOpen(true)}>حذف همهٔ داده‌ها…</Button>
       <Dialog open={open} onClose={close} title="حذف همهٔ داده‌ها">
         <p className="text-sm leading-7">همهٔ تراکنش‌ها، سقف‌ها و تنظیمات پاک می‌شود. اگر فایل پشتیبان ندارید، فقط نسخهٔ ایمنی همین مرورگر می‌ماند.</p>
         <AutoWriteWarning />
@@ -50,7 +50,7 @@ export function WipeCard() {
           {error && <p role="alert" className="text-sm text-expense">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" disabled={busy} onClick={close}>انصراف</Button>
-            <Button type="submit" className="bg-expense hover:bg-expense/90" disabled={busy || text.trim() !== WORD}>حذف همه</Button>
+            <Button type="submit" className="bg-expense-solid hover:bg-expense-solid/90" disabled={busy || text.trim() !== WORD}>حذف همه</Button>
           </div>
         </form>
       </Dialog>

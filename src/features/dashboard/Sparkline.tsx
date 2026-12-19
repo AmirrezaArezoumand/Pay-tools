@@ -11,7 +11,7 @@ export function Sparkline({ values, label, className }: { values: readonly numbe
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={className ?? 'h-8 w-full text-primary'}>
+    <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={className ?? 'h-8 w-full text-link'}>
       <polyline points={pts.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );

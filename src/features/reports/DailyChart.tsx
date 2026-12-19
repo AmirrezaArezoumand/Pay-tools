@@ -1,3 +1,4 @@
+import { HiddenChart } from '@/components/ui/hidden-chart';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatMoney } from '@/domain/money';
 import { faDigits, formatDate } from '@/domain/periods';
@@ -16,7 +17,7 @@ export function DailyChart({ rows, unit, calendar }: { rows: readonly { date: IS
   const data = [...rows].reverse().map((r) => ({ label: dayLabel(r.date, calendar), income: r.income, expense: r.expense }));
   return (
     <div>
-      <div aria-hidden="true" className="h-56 w-full" dir="ltr">
+      <HiddenChart className="h-56 w-full" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={1}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -28,7 +29,7 @@ export function DailyChart({ rows, unit, calendar }: { rows: readonly { date: IS
             <Bar dataKey="expense" fill="var(--expense)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
-      </div>
+      </HiddenChart>
       <div className="mt-2 flex justify-center gap-4 text-xs text-muted" aria-hidden="true">
         <span className="inline-flex items-center gap-1"><i className="inline-block size-2.5 rounded-sm bg-income" />درآمد</span>
         <span className="inline-flex items-center gap-1"><i className="inline-block size-2.5 rounded-sm bg-expense" />هزینه</span>

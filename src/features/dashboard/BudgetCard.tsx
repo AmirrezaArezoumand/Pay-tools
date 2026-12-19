@@ -23,13 +23,13 @@ export function BudgetCard({ view, unit }: { view: BudgetView; unit: DisplayUnit
       {!view.hasAny ? (
         <>
           <p className="text-sm">بودجه‌ای تعریف نشده است</p>
-          <Link to="/budget" className="text-sm text-primary hover:underline">تعریف بودجه</Link>
+          <Link to="/budget" className="text-sm text-link hover:underline">تعریف بودجه</Link>
         </>
       ) : (
         <>
           {view.overall.limit !== null && <Row row={view.overall} unit={unit} label="مصرف سقف کل" name="کل ماه" />}
           {view.attention.map((r) => <Row key={r.categoryId} row={r} unit={unit} label={`مصرف سقف ${r.name}`} name={r.name} />)}
-          <Link to="/budget" className="text-sm text-primary hover:underline">مدیریت بودجه</Link>
+          <Link to="/budget" className="text-sm text-link hover:underline">مدیریت بودجه</Link>
         </>
       )}
     </section>

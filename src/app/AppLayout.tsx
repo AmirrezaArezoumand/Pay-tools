@@ -28,6 +28,16 @@ export function AppLayout() {
 
   return (
     <AutoWriteProvider>
+    <a
+      href="#main"
+      onClick={(e) => {
+        e.preventDefault(); // a hash link would fight the router's URL; just move focus
+        document.getElementById('main')?.focus();
+      }}
+      className="fixed start-2 top-2 z-[60] -translate-y-20 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg shadow-lg focus:translate-y-0"
+    >
+      پرش به محتوا
+    </a>
     <div className="flex min-h-dvh">
       {/* Desktop sidebar (start side = right in RTL) */}
       <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 lg:block">
@@ -61,7 +71,7 @@ export function AppLayout() {
       <TransactionDialog />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMenu={() => setMenuOpen(true)} />
-        <main className="flex-1 p-3 lg:p-8">
+        <main id="main" tabIndex={-1} className="flex-1 p-3 outline-none lg:p-8">
           <Outlet />
         </main>
       </div>
