@@ -23,7 +23,7 @@ export function YearlyReportPage() {
   const avg = (v: number, key: 'income' | 'expense') => (elapsed === 0 ? '—' : <Money rial={v} unit={unit} tone={key} />);
   return (
     <ReportBody data={data} controls={<YearNav range={range} calendar={calendar} years={years} onGo={(d) => setParams(new URLSearchParams(reportHref('year', d).split('?')[1]))} />}>
-      <section aria-labelledby="months-h" className="rounded-2xl border border-border bg-card p-4">
+      <section aria-labelledby="months-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
         <h2 id="months-h" className="mb-3 text-base font-semibold">درآمد و هزینهٔ ماه‌به‌ماه</h2>
         <TrendChart trend={rows} unit={unit} caption="روند درآمد و هزینه در ماه‌های سال" />
       </section>
@@ -37,7 +37,7 @@ export function YearlyReportPage() {
           { label: 'مبنای میانگین', value: elapsed === 0 ? 'این سال هنوز شروع نشده' : `بر پایهٔ ${faDigits(elapsed)} ماه گذشته` },
         ]}
       />
-      <section aria-labelledby="mlist-h" className="rounded-2xl border border-border bg-card p-4">
+      <section aria-labelledby="mlist-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
         <h2 id="mlist-h" className="mb-3 text-base font-semibold">خلاصهٔ ماه‌ها</h2>
         <ul aria-label="خلاصهٔ ماه‌های سال" className="divide-y divide-border">
           {rows.map((r) => (

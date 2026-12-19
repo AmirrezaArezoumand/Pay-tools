@@ -31,7 +31,7 @@ export function QuickReport({ txs, categories, calendar, unit, today }: { txs: r
   const pdfSource: PdfSource | null = valid ? { kind: mode === 'all' ? 'all' : mode, range, txs, categories, calendar, unit } : null;
 
   return (
-    <section role="group" aria-label="گزارش سریع" className="rounded-2xl border border-border bg-card p-5">
+    <section role="group" aria-label="گزارش سریع" className="rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium text-muted">گزارش سریع</h2>
         <Select aria-label="بازه" className="w-40" value={mode} onChange={(e) => setMode(e.target.value as Mode)}>

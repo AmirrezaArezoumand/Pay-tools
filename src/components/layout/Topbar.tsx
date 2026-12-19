@@ -17,7 +17,7 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const today = useToday();
   const cal = useSettings()?.calendar ?? 'jalali';
   return (
-    <header className="flex items-center gap-3 border-b border-border bg-card/80 px-4 py-3 backdrop-blur lg:px-8">
+    <header className="flex items-center gap-3 border-b border-border bg-card/80 px-3 py-2 backdrop-blur lg:px-8 lg:py-3">
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="باز کردن منو" onClick={onOpenMenu}>
         <Menu />
       </Button>

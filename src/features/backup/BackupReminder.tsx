@@ -34,7 +34,7 @@ export function BackupReminder() {
   };
 
   return (
-    <section aria-label="یادآوری پشتیبان" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+    <section aria-label="یادآوری پشتیبان" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
       <p className="text-sm leading-7">
         {input.lastBackupAt ? 'بیش از یک هفته از آخرین پشتیبان گذشته و از آن زمان تغییراتی ثبت کرده‌اید.' : 'هنوز از داده‌های خود پشتیبان نگرفته‌اید.'}
         {' '}فقط فایل پشتیبان در برابر پاک شدن داده‌های مرورگر محافظت می‌کند.

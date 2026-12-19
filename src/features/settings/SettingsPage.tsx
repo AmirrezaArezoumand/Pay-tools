@@ -13,7 +13,7 @@ import { useUiStore, type Theme } from '@/stores/ui.store';
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-5">
+    <section className="rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <h2 className="mb-1 text-base font-bold">{title}</h2>
       {hint && <p className="mb-3 text-sm text-muted">{hint}</p>}
       {children}
@@ -38,7 +38,7 @@ export function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">تنظیمات</h1>
+      <h1 className="text-xl font-bold lg:text-2xl">تنظیمات</h1>
       <Section title="ظاهر">
         <RadioGroup<Theme> label="ظاهر برنامه" value={theme} onChange={setTheme}
           options={[{ value: 'system', label: 'مطابق سیستم' }, { value: 'light', label: 'روشن' }, { value: 'dark', label: 'تاریک' }]} />

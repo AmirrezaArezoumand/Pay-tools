@@ -24,7 +24,7 @@ export function ReportBody({ data, controls, invalid, title, children }: {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{title ?? model.title}</h1>
+        <h1 className="text-xl font-bold lg:text-2xl">{title ?? model.title}</h1>
         <PdfButton
           disabled={invalid !== undefined}
           source={model.range ? { kind: model.kind, range: model.range, txs: data.allTransactions, categories, calendar, unit } : null}

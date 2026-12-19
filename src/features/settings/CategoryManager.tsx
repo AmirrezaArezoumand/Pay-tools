@@ -100,7 +100,7 @@ export function CategoryManager() {
   const dot = (c: Category) => <span aria-hidden className="size-4 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />;
 
   return (
-    <section ref={rootRef} role="group" aria-label="دسته‌ها" className="rounded-2xl border border-border bg-card p-5">
+    <section ref={rootRef} role="group" aria-label="دسته‌ها" className="rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold">دسته‌ها</h2>
         <Button size="sm" variant="outline" data-focus="add" onClick={() => setForm({ editing: null })}><Plus />افزودن دسته</Button>

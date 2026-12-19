@@ -28,12 +28,12 @@ export function KpiCard({ title, subtitle, children, changePct, goodWhenUp = tru
   footer?: ReactNode;
 }) {
   return (
-    <section role="group" aria-label={title} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
+    <section role="group" aria-label={title} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <header className="flex items-baseline justify-between gap-2">
         <h2 className="text-sm font-medium text-muted">{title}</h2>
         {subtitle && <span className="text-xs text-muted">{subtitle}</span>}
       </header>
-      <div className="text-2xl font-bold">{children}</div>
+      <div className="text-xl font-bold lg:text-2xl">{children}</div>
       {changePct !== undefined && <Change pct={changePct} goodWhenUp={goodWhenUp} />}
       {footer}
     </section>

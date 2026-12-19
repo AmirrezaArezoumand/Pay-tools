@@ -13,7 +13,7 @@ const buttonVariants = cva(
         outline: 'border border-border bg-card hover:bg-bg',
         ghost: 'hover:bg-bg',
       },
-      size: { md: 'h-10 px-4', sm: 'h-8 px-3', icon: 'size-10' },
+      size: { md: 'h-10 px-4 max-lg:min-h-[40px]', sm: 'h-8 px-3', icon: 'size-10 max-lg:min-h-[40px] max-lg:min-w-[40px]' },
     },
     defaultVariants: { variant: 'primary', size: 'md' },
   },

@@ -14,7 +14,7 @@ export function ReportTransactions({ transactions, categories, unit, calendar, t
   const names = new Map(categories.map((c) => [c.id, c.name]));
   const page = paginate(transactions, requested); // clamps when the data shrinks under a stale page number
   return (
-    <section aria-labelledby="rt-h" className="rounded-2xl border border-border bg-card p-4">
+    <section aria-labelledby="rt-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
       <h2 id="rt-h" className="mb-3 text-base font-semibold">تراکنش‌های این بازه ({faDigits(transactions.length)})</h2>
       {transactions.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">در این بازه تراکنشی ثبت نشده است</p>

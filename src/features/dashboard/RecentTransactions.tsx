@@ -8,7 +8,7 @@ export function RecentTransactions({ rows, categories, unit, calendar, today }: 
 }) {
   const names = new Map(categories.map((c) => [c.id, c.name]));
   return (
-    <section aria-labelledby="recent-h" className="rounded-2xl border border-border bg-card p-4">
+    <section aria-labelledby="recent-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
       <div className="mb-3 flex items-center justify-between">
         <h2 id="recent-h" className="text-base font-semibold">آخرین تراکنش‌ها</h2>
         <Link to="/transactions" className="text-sm text-primary hover:underline">همهٔ تراکنش‌ها</Link>

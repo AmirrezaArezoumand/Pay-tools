@@ -71,7 +71,7 @@ export function BackupPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">پشتیبان‌گیری و بازیابی</h1>
+      <h1 className="text-xl font-bold lg:text-2xl">پشتیبان‌گیری و بازیابی</h1>
       <ExportCard />
       <AutoWriteCard />
       <RestoreFlow onPick={setTarget} />

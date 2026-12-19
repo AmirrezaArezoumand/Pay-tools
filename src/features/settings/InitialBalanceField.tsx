@@ -68,7 +68,7 @@ export function InitialBalanceField() {
   };
 
   return (
-    <section role="group" aria-label="موجودی اولیه" className="rounded-2xl border border-border bg-card p-5">
+    <section role="group" aria-label="موجودی اولیه" className="rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <h2 className="mb-1 text-base font-bold">موجودی اولیه</h2>
       <p className="mb-3 text-sm text-muted">مبلغی که قبل از اولین تراکنش داشته‌اید. موجودی کل = این مبلغ + همهٔ تراکنش‌های تا امروز.</p>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2" noValidate>

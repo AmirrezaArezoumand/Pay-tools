@@ -82,7 +82,7 @@ export function CurrencyManager() {
   };
 
   return (
-    <section role="group" aria-label="ارزها" className="rounded-2xl border border-border bg-card p-5">
+    <section role="group" aria-label="ارزها" className="rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-base font-bold">ارزها</h2>
         <Button size="sm" variant="outline" onClick={() => setForm({ editing: null })}><Plus />افزودن ارز</Button>

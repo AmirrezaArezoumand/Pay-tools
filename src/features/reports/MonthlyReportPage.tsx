@@ -16,7 +16,7 @@ export function MonthlyReportPage() {
   const { model, calendar, unit, years } = data;
   return (
     <ReportBody data={data} controls={<MonthNav range={model.range!} calendar={calendar} years={years} onGo={(d) => setParams(new URLSearchParams(reportHref('month', d).split('?')[1]))} />}>
-      <section aria-labelledby="daily-h" className="rounded-2xl border border-border bg-card p-4">
+      <section aria-labelledby="daily-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
         <h2 id="daily-h" className="mb-3 text-base font-semibold">درآمد و هزینهٔ روزانه</h2>
         <DailyChart rows={rows} unit={unit} calendar={calendar} />
       </section>

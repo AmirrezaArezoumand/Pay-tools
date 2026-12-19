@@ -47,7 +47,7 @@ export function HistoryPage() {
   if (txs.length === 0) {
     return (
       <section>
-        <h1 className="mb-4 text-2xl font-bold">تاریخچه تراکنش‌ها</h1>
+        <h1 className="mb-3 text-xl font-bold lg:mb-4 lg:text-2xl">تاریخچه تراکنش‌ها</h1>
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
           <p className="text-muted">هنوز تراکنشی ثبت نشده</p>
           <Button onClick={() => useUiStore.getState().openAddTransaction()}><Plus aria-hidden />ثبت تراکنش</Button>
@@ -96,9 +96,9 @@ export function HistoryPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">تاریخچه تراکنش‌ها</h1>
+      <h1 className="text-xl font-bold lg:text-2xl">تاریخچه تراکنش‌ها</h1>
 
-      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="جست‌وجو">{(p) => <Input {...p} type="search" value={filter.text} onChange={(e) => setHistoryFilter({ text: e.target.value })} placeholder="دلیل، توضیح یا دسته" />}</Field>
         <Field label="نوع">{(p) => (
           <Select {...p} value={filter.type} onChange={(e) => setHistoryFilter({ type: e.target.value as 'all' | 'income' | 'expense' })}>
@@ -190,7 +190,7 @@ export function HistoryPage() {
             <Button variant="outline" size="sm" aria-label="صفحه بعد" disabled={page.page >= page.pages} onClick={() => setHistoryPage(page.page + 1)}>بعدی</Button>
           </div>
 
-          <div role="status" aria-label="جمع نتایج" className="grid gap-2 rounded-2xl border border-border bg-card p-4 text-sm sm:grid-cols-4">
+          <div role="status" aria-label="جمع نتایج" className="grid gap-2 rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3 text-sm sm:grid-cols-4">
             <span>{faDigits(totals.incomeCount + totals.expenseCount)} تراکنش</span>
             <span>درآمد: <Money rial={totals.income} unit={unit} tone="income" /></span>
             <span>هزینه: <Money rial={totals.expense} unit={unit} tone="expense" /></span>

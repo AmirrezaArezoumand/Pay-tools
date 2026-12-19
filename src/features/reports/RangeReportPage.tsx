@@ -54,7 +54,7 @@ function RangeInner({ data }: { data: ReportData }) {
   const days = rangeDays(range);
   return (
     <ReportBody data={data} controls={controls} invalid={invalid} title={usable ? undefined : 'گزارش بازهٔ دلخواه'}>
-      <section aria-labelledby="daily-h" className="rounded-2xl border border-border bg-card p-4">
+      <section aria-labelledby="daily-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
         <h2 id="daily-h" className="mb-3 text-base font-semibold">درآمد و هزینهٔ روزانه</h2>
         {days <= DAILY_CHART_MAX_DAYS ? (
           <DailyChart rows={dailySeries(model.transactions, range)} unit={unit} calendar={calendar} />

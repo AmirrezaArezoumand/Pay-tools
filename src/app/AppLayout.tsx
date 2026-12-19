@@ -61,7 +61,7 @@ export function AppLayout() {
       <TransactionDialog />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onOpenMenu={() => setMenuOpen(true)} />
-        <main className="flex-1 p-4 lg:p-8">
+        <main className="flex-1 p-3 lg:p-8">
           <Outlet />
         </main>
       </div>

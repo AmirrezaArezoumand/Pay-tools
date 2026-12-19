@@ -18,7 +18,7 @@ function Row({ row, unit, label, name }: { row: BudgetRow; unit: DisplayUnit; la
 /** The month's budget on the dashboard: the overall cap and up to three capped categories closest to their cap. */
 export function BudgetCard({ view, unit }: { view: BudgetView; unit: DisplayUnit }) {
   return (
-    <section role="group" aria-label="بودجهٔ ماه" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+    <section role="group" aria-label="بودجهٔ ماه" className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 max-lg:rounded-xl max-lg:p-3.5">
       <h2 className="text-sm font-medium text-muted">بودجهٔ ماه</h2>
       {!view.hasAny ? (
         <>

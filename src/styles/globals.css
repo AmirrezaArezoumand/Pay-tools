@@ -86,3 +86,10 @@ body {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* Below the desktop breakpoint everything built on rem (type, spacing, radii) is ~12% smaller. */
+@media (max-width: 1023.98px) {
+  html {
+    font-size: 14px;
+  }
+}

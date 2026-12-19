@@ -49,7 +49,7 @@ export function DashboardPage() {
   if (model.isEmpty) {
     return (
       <section>
-        <h1 className="mb-4 text-2xl font-bold">داشبورد</h1>
+        <h1 className="mb-3 text-xl font-bold lg:mb-4 lg:text-2xl">داشبورد</h1>
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
           <p className="text-muted">هنوز تراکنشی ثبت نشده</p>
           <Button onClick={() => useUiStore.getState().openAddTransaction()}><Plus aria-hidden />ثبت اولین تراکنش</Button>
@@ -62,15 +62,15 @@ export function DashboardPage() {
   const { stats } = model.year;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-3 lg:gap-4">
       <div>
-        <h1 className="text-2xl font-bold">داشبورد</h1>
+        <h1 className="text-xl font-bold lg:text-2xl">داشبورد</h1>
         <p className="text-sm text-muted">{unit === 'toman' ? 'مبالغ به تومان' : 'مبالغ به ریال'}</p>
       </div>
 
       <BackupReminder />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-3 lg:gap-4 md:grid-cols-3">
         <KpiCard title="درآمد ماه" subtitle={monthLabel} changePct={model.month.incomeChangePct}>
           {m(model.month.summary.income, 'income')}
         </KpiCard>
@@ -88,18 +88,18 @@ export function DashboardPage() {
         <p className="-mt-2 text-xs text-muted">شامل {faDigits(model.month.futureCount)} تراکنش آینده</p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="trend-h" className="rounded-2xl border border-border bg-card p-4">
+      <div className="grid gap-3 lg:gap-4 lg:grid-cols-2">
+        <section aria-labelledby="trend-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
           <h2 id="trend-h" className="mb-3 text-base font-semibold">درآمد و هزینهٔ ۶ ماه اخیر</h2>
           <TrendChart trend={model.trend} unit={unit} />
         </section>
-        <section aria-labelledby="donut-h" className="rounded-2xl border border-border bg-card p-4">
+        <section aria-labelledby="donut-h" className="rounded-2xl border border-border bg-card p-4 max-lg:rounded-xl max-lg:p-3">
           <h2 id="donut-h" className="mb-3 text-base font-semibold">سهم دسته‌ها از هزینهٔ {monthLabel}</h2>
           <ExpenseDonut slices={model.expenseDonut} unit={unit} />
         </section>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 lg:gap-4 md:grid-cols-2">
         <StatStrip
           title="امروز"
           items={[
@@ -121,9 +121,9 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 lg:gap-4 lg:grid-cols-2">
         <RecentTransactions rows={model.recent} categories={categories!} unit={unit} calendar={cal} today={today} />
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 lg:gap-4">
           <QuickReport txs={txs!} categories={categories!} calendar={cal} unit={unit} today={today} />
           <BudgetCard view={budgetView} unit={unit} />
         </div>
