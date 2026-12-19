@@ -9,7 +9,7 @@ import { toDataError } from '@/data/errors';
 import { useDb } from '@/data/hooks/db-context';
 import { useSettings } from '@/data/hooks/queries';
 import type { BackupFile } from '@/domain/schemas';
-import { faDigits, formatDate } from '@/domain/periods';
+import { formatDate } from '@/domain/periods';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AutoWriteCard, AutoWriteWarning } from './AutoWriteCard';
 import { ExportCard } from './ExportCard';
@@ -17,7 +17,7 @@ import { RestoreFlow } from './RestoreFlow';
 import { SnapshotList } from './SnapshotList';
 import { StorageStatus } from './StorageStatus';
 import { WipeCard } from './WipeCard';
-import { formatDateTime } from './format';
+import { formatCount, formatDateTime } from './format';
 
 export interface RestoreTarget {
   file: BackupFile;
@@ -91,8 +91,8 @@ export function BackupPage() {
                 {ROWS.map(({ key, label }) => (
                   <tr key={key} className="border-t border-border">
                     <td className="py-1.5">{label}</td>
-                    <td data-testid={`preview-file-${key}`} className="py-1.5 font-medium">{faDigits(target.summary[key] as number)}</td>
-                    <td data-testid={`preview-current-${key}`} className="py-1.5 text-muted">{current ? faDigits(current[key] as number) : '…'}</td>
+                    <td data-testid={`preview-file-${key}`} className="py-1.5 font-medium">{formatCount(target.summary[key] as number)}</td>
+                    <td data-testid={`preview-current-${key}`} className="py-1.5 text-muted">{current ? formatCount(current[key] as number) : '…'}</td>
                   </tr>
                 ))}
                 <tr className="border-t border-border">

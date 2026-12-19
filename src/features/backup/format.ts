@@ -18,3 +18,8 @@ export const REASON_LABEL: Record<Snapshot['reason'], string> = {
   manual: 'دستی',
   'before-restore': 'قبل از بازیابی یا حذف',
 };
+
+/** A count with Persian digits and thousands separators (10000 → ۱۰٬۰۰۰). */
+export function formatCount(n: number): string {
+  return faDigits(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '٬'));
+}
