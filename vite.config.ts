@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 
 /**
@@ -32,7 +33,12 @@ const cspPlugin = (): Plugin => ({
     html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 });
 
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+
+// VITE_BASE lets the app be served from a sub-path (GitHub Pages: /Pay-tools/). Default is the site root.
 export default defineConfig({
+  base: process.env.VITE_BASE ?? '/',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [react(), tailwindcss(), cspPlugin()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
 });

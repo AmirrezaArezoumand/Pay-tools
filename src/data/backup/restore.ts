@@ -12,9 +12,9 @@ import { DataError, toDataError, withDataErrors } from '../errors';
 import { DEFAULT_CURRENCIES, DEFAULT_SETTINGS, seedCategories } from '../seed';
 import { canonicalJson, readBackupData, serializeBackup, sha256Hex, type BackupData } from './serialize';
 import { parseBackup } from './validate';
+import { APP_VERSION } from '@/lib/app-version';
 
 export const MAX_SNAPSHOTS = 10;
-const APP_VERSION = '1.0.0';
 
 type Reason = Snapshot['reason'];
 /** Lower number = dropped first when there are more than MAX_SNAPSHOTS. */

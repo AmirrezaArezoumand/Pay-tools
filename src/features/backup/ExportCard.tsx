@@ -10,8 +10,8 @@ import { setSetting } from '@/data/repos/settings.repo';
 import { downloadText } from '@/lib/download';
 import { Section } from '@/features/settings/SettingsPage';
 import { formatDateTime } from './format';
+import { APP_VERSION } from '@/lib/app-version';
 
-export const APP_VERSION = '1.0.0';
 
 export function ExportCard() {
   const db = useDb();

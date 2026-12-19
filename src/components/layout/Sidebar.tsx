@@ -2,6 +2,8 @@ import { NavLink } from 'react-router';
 import { Heart, Wallet } from 'lucide-react';
 import { NAV_ITEMS } from '@/app/nav';
 import { cn } from '@/lib/cn';
+import { APP_VERSION } from '@/lib/app-version';
+import { faDigits } from '@/domain/periods';
 import { ThemeToggle } from './ThemeToggle';
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -40,7 +42,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4 text-center text-sm text-sidebar-muted">
-        <p>نسخه ۱٫۰٫۰</p>
+        <p>نسخه {faDigits(APP_VERSION).replaceAll('.', '٫')}</p>
         <p className="mt-1 flex items-center justify-center gap-1">
           برای شما <Heart aria-hidden className="size-4 fill-expense text-expense" />
         </p>

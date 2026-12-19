@@ -10,6 +10,7 @@ import { toDataError } from '../errors';
 import { getSettings, setSetting } from '../repos/settings.repo';
 import { contentChecksum } from './restore';
 import { backupFileName, readBackupData, serializeBackup } from './serialize';
+import { APP_VERSION } from '@/lib/app-version';
 
 export interface WritableLike { write(data: string): Promise<void>; close(): Promise<void> }
 export interface HandleLike {
@@ -43,7 +44,6 @@ export interface AutoWriter {
   notifyChange(): void;
 }
 
-const APP_VERSION = '1.0.0';
 const MODE = { mode: 'readwrite' } as const;
 
 export function createAutoWriter(

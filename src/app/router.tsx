@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { routerBasename } from '@/pwa/manifest';
 import { AppLayout } from './AppLayout';
 import { NAV_ITEMS } from './nav';
 import { BackupPage } from '@/features/backup/BackupPage';
@@ -23,4 +24,4 @@ export const router = createBrowserRouter([
       { path: '*', element: <PlaceholderPage title="صفحه پیدا نشد" /> },
     ],
   },
-]);
+], { basename: routerBasename(import.meta.env.BASE_URL) });
